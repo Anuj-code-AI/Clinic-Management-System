@@ -1,0 +1,3 @@
+# Clinic backend Phase 00 + 01
+Copy `.env.example` to `.env`, replace every placeholder with strong random values, then run `docker compose config` and `docker compose up --build -d`. Inspect `docker compose logs -f app`. Check `http://localhost:8080/actuator/health` and local Swagger at `/swagger-ui/index.html`.
+The first admin is bootstrapped only when the users table is empty. Never commit `.env`. This source has not been compiled or tested in this delivery. Phase 01 has known security gaps documented in `docs/01_admin_auth_user_management.md`; do not expose it publicly as production-ready.
