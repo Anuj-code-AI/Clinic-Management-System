@@ -1,0 +1,9 @@
+logging.level.root: INFO
+logging.level.com.clinic: INFO
+spring.jpa.show-sql: false
+app:
+  cookie:
+    secure: false
+
+  docs:
+    enabled: true

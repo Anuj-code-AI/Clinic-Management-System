@@ -1,0 +1,5 @@
+# 01 — Admin, authentication and user management
+Implemented source: ADMIN/DOCTOR/STAFF role seeding; first admin bootstrap from environment; BCrypt password hashing; JWT access token; opaque refresh-token issuance and hash storage; login endpoint; admin-only create/list/enable-disable user APIs; admin-only paginated audit log read API.
+Known gaps before production: refresh endpoint/rotation and logout not wired to controller; no password change/reset endpoint; mustChangePassword is stored but not enforced; disable currently does not revoke refresh tokens; no login rate limiting/lockout; audit writes are not yet wired into every sensitive action; no access-token revocation on disable; CORS allow-list and security tests pending.
+API: POST /api/v1/auth/login; GET /api/v1/admin/users; POST /api/v1/admin/users; PATCH /api/v1/admin/users/{id}/enabled; GET /api/v1/admin/audit-logs.
+No public registration. Admin creates doctor/staff only. Additional admin creation disabled.

@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: clinic-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-clinic}
+      POSTGRES_USER: ${DB_USERNAME:-clinic_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [clinic_postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U ${DB_USERNAME:-clinic_app} -d ${DB_NAME:-clinic}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  app:
+    build: .
+    container_name: clinic-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-clinic}
+      DB_USERNAME: ${DB_USERNAME:-clinic_app}
+      DB_PASSWORD: ${DB_PASSWORD:-password}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-hdjusiouithuiewhuitynjisughiutns}
+      APP_BOOTSTRAP_ADMIN_USERNAME: ${APP_BOOTSTRAP_ADMIN_USERNAME:-Admin}
+      APP_BOOTSTRAP_ADMIN_EMAIL: ${APP_BOOTSTRAP_ADMIN_EMAIL:-admin@gmail.com}
+      APP_BOOTSTRAP_ADMIN_FULL_NAME: ${APP_BOOTSTRAP_ADMIN_FULL_NAME:-Admin}
+      APP_BOOTSTRAP_ADMIN_PASSWORD: ${APP_BOOTSTRAP_ADMIN_PASSWORD:-123456789011}
+    ports: ["127.0.0.1:8080:8080"]
+volumes:
+  clinic_postgres_data:
