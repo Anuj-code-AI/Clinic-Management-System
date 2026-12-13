@@ -1,5 +1,6 @@
 package com.clinic.model.entity;
 
+import com.clinic.exception.exceptions.ResourceConflictException;
 import com.clinic.model.enums.AppointmentSource;
 import com.clinic.model.enums.AppointmentStatus;
 import jakarta.persistence.*;
@@ -87,5 +88,50 @@ public class Appointment {
         appointment.bookingReference = bookingReference;
         appointment.status = AppointmentStatus.BOOKED;
         return appointment;
+    }
+
+    public void markCheckedIn() {
+        if (status != AppointmentStatus.BOOKED
+                && status != AppointmentStatus.CONFIRMED) {
+            throw new ResourceConflictException(
+                    "Appointment cannot be checked in"
+            );
+        }
+
+        status = AppointmentStatus.CHECKED_IN;
+    }
+
+    public void complete() {
+        if (status != AppointmentStatus.CHECKED_IN) {
+            throw new ResourceConflictException(
+                    "Appointment must be checked in before completion"
+            );
+        }
+
+        status = AppointmentStatus.COMPLETED;
+    }
+
+    public void markNoShow() {
+        if (status != AppointmentStatus.BOOKED
+                && status != AppointmentStatus.CONFIRMED
+                && status != AppointmentStatus.CHECKED_IN) {
+            throw new ResourceConflictException(
+                    "Appointment cannot be marked as no-show"
+            );
+        }
+
+        status = AppointmentStatus.NO_SHOW;
+    }
+
+    public void cancel() {
+        if (status == AppointmentStatus.COMPLETED
+                || status == AppointmentStatus.CANCELLED
+                || status == AppointmentStatus.NO_SHOW) {
+            throw new ResourceConflictException(
+                    "Appointment cannot be cancelled"
+            );
+        }
+
+        status = AppointmentStatus.CANCELLED;
     }
 }

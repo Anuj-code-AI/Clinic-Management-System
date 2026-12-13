@@ -1,5 +1,6 @@
 package com.clinic.model.entity;
 
+import com.clinic.exception.exceptions.ResourceConflictException;
 import com.clinic.model.enums.QueueSource;
 import com.clinic.model.enums.QueueStatus;
 import jakarta.persistence.*;
@@ -80,5 +81,74 @@ public class QueueEntry {
         entry.status = QueueStatus.RESERVED;
         entry.createdAt = Instant.now();
         return entry;
+    }
+
+    public static QueueEntry createWalkIn(
+            Patient patient,
+            LocalDate queueDate,
+            Integer queueNumber
+    ) {
+        QueueEntry entry = new QueueEntry();
+
+        entry.patient = patient;
+        entry.queueDate = queueDate;
+        entry.queueNumber = queueNumber;
+        entry.source = QueueSource.WALK_IN;
+        entry.status = QueueStatus.WAITING;
+        entry.createdAt = Instant.now();
+
+        return entry;
+    }
+
+    public void startConsultation() {
+        if (this.status != QueueStatus.WAITING) {
+            throw new ResourceConflictException(
+                    "Only waiting patients can start consultation"
+            );
+        }
+
+        this.status = QueueStatus.IN_CONSULTATION;
+    }
+
+    public void completeConsultation() {
+        if (this.status != QueueStatus.IN_CONSULTATION) {
+            throw new ResourceConflictException(
+                    "Only patients in consultation can be completed"
+            );
+        }
+
+        this.status = QueueStatus.COMPLETED;
+    }
+
+    public void skip() {
+        if (this.status != QueueStatus.WAITING) {
+            throw new ResourceConflictException(
+                    "Only waiting patients can be skipped"
+            );
+        }
+
+        this.status = QueueStatus.SKIPPED;
+    }
+
+    public void cancel() {
+        if (this.status != QueueStatus.WAITING
+                && this.status != QueueStatus.RESERVED) {
+            throw new ResourceConflictException(
+                    "Only waiting or reserved entries can be cancelled"
+            );
+        }
+
+        this.status = QueueStatus.CANCELLED;
+    }
+
+    public void checkIn() {
+        if (this.status != QueueStatus.RESERVED) {
+            throw new ResourceConflictException(
+                    "Only reserved entries can be checked in"
+            );
+        }
+
+        this.status = QueueStatus.WAITING;
+        this.checkedInAt = Instant.now();
     }
 }
