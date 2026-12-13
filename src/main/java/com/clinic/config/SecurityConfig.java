@@ -36,7 +36,8 @@ public class SecurityConfig {
     private static final String[] DOCS = {
             "/swagger-ui/**",
             "/swagger-ui.html",
-            "/v3/api-docs/**"
+            "/v3/api-docs/**",
+            "/","/index","/landing-page","/favicon.ico"
     };
 
     private final JwtFilter jwtFilter;
