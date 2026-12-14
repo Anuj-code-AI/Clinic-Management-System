@@ -79,6 +79,17 @@ public class SecurityConfig {
                         auth.requestMatchers(DOCS).denyAll();
                     }
 
+                    auth.requestMatchers(
+                            HttpMethod.GET,
+                            "/api/v1/booking/availability"
+                    ).permitAll();
+
+                    auth.requestMatchers(
+                            HttpMethod.POST,
+                            "/api/v1/booking/otp/send",
+                            "/api/v1/booking/otp/verify",
+                            "/api/v1/booking"
+                    ).permitAll();
                     auth.requestMatchers("/api/**").authenticated();
 
                     auth.anyRequest().permitAll();

@@ -107,4 +107,17 @@ public class QueueController {
                 )
         ));
     }
+
+    @PatchMapping("/{id}/check-in")
+    @PreAuthorize("hasAnyRole('DOCTOR', 'STAFF')")
+    public ResponseEntity<ApiResponse<QueueEntryResponse>> checkIn(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails principal,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Patient checked in successfully",
+                queueService.checkIn(id, principal, request)
+        ));
+    }
 }

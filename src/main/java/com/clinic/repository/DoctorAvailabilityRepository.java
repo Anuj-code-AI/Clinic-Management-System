@@ -31,5 +31,9 @@ public interface DoctorAvailabilityRepository
             @Param("endTime") LocalTime endTime,
             @Param("excludeId") UUID excludeId
     );
+
+    List<DoctorAvailability> findAllByDayOfWeekAndActiveTrueOrderByStartTimeAsc(
+            DayOfWeek dayOfWeek
+    );
 }
 

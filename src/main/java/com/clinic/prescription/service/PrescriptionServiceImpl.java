@@ -1,0 +1,231 @@
+package com.clinic.prescription.service;
+
+import com.clinic.exception.exceptions.ResourceConflictException;
+import com.clinic.exception.exceptions.ResourceNotFoundException;
+import com.clinic.model.entity.QueueEntry;
+import com.clinic.model.entity.User;
+import com.clinic.prescription.dto.request.AddPrescriptionItemRequest;
+import com.clinic.prescription.dto.request.CreatePrescriptionRequest;
+import com.clinic.prescription.dto.response.PrescriptionResponse;
+import com.clinic.prescription.entity.Prescription;
+import com.clinic.prescription.entity.PrescriptionItem;
+import com.clinic.prescription.repository.PrescriptionRepository;
+import com.clinic.repository.QueueEntryRepository;
+import com.clinic.repository.UserRepository;
+import com.clinic.security.CustomUserDetails;
+import com.clinic.service.AuditLogService;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class PrescriptionServiceImpl implements PrescriptionService {
+
+    private final PrescriptionRepository prescriptionRepository;
+    private final QueueEntryRepository queueEntryRepository;
+    private final UserRepository userRepository;
+    private final AuditLogService auditLogService;
+
+    @Override
+    @Transactional
+    public PrescriptionResponse create(
+            CreatePrescriptionRequest request,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    ) {
+        QueueEntry queueEntry = queueEntryRepository
+                .findByIdForUpdate(request.queueEntryId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Queue entry not found"));
+
+        if (prescriptionRepository.existsByQueueEntry_Id(queueEntry.getId())) {
+            throw new ResourceConflictException(
+                    "A prescription already exists for this visit"
+            );
+        }
+
+        User doctor = userRepository.findById(principal.getId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Doctor account not found"));
+
+        Prescription prescription = Prescription.create(
+                queueEntry,
+                queueEntry.getPatient(),
+                doctor,
+                request.diagnosis(),
+                request.notes(),
+                request.followUpDate()
+        );
+
+        Prescription saved = prescriptionRepository.save(prescription);
+
+        audit(
+                principal,
+                httpRequest,
+                "PRESCRIPTION_CREATED",
+                saved,
+                "Draft prescription created"
+        );
+
+        return PrescriptionResponse.from(saved);
+    }
+
+    @Override
+    public PrescriptionResponse getById(UUID id) {
+        Prescription prescription = prescriptionRepository
+                .findDetailedById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Prescription not found"));
+
+        return PrescriptionResponse.from(prescription);
+    }
+
+    @Override
+    public PrescriptionResponse getByQueueEntryId(UUID queueEntryId) {
+        Prescription prescription = prescriptionRepository
+                .findByQueueEntry_Id(queueEntryId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Prescription not found for this visit"
+                        ));
+
+        return PrescriptionResponse.from(prescription);
+    }
+
+    @Override
+    @Transactional
+    public PrescriptionResponse addItem(
+            UUID prescriptionId,
+            AddPrescriptionItemRequest request,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    ) {
+        Prescription prescription = getPrescriptionForUpdate(prescriptionId);
+
+        PrescriptionItem item = PrescriptionItem.create(
+                request.medicineName().trim(),
+                request.dosage().trim(),
+                request.frequency().trim(),
+                request.durationDays(),
+                request.quantity(),
+                request.instructions(),
+                request.sortOrder()
+        );
+
+        prescription.addItem(item);
+
+        audit(
+                principal,
+                httpRequest,
+                "PRESCRIPTION_ITEM_ADDED",
+                prescription,
+                "Medicine item added: " + request.medicineName()
+        );
+
+        return PrescriptionResponse.from(prescription);
+    }
+
+    @Override
+    @Transactional
+    public PrescriptionResponse removeItem(
+            UUID prescriptionId,
+            UUID itemId,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    ) {
+        Prescription prescription = getPrescriptionForUpdate(prescriptionId);
+
+        PrescriptionItem item = prescription.getItems().stream()
+                .filter(existing -> existing.getId().equals(itemId))
+                .findFirst()
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Prescription item not found"
+                        ));
+
+        prescription.removeItem(item);
+
+        audit(
+                principal,
+                httpRequest,
+                "PRESCRIPTION_ITEM_REMOVED",
+                prescription,
+                "Prescription item removed: " + itemId
+        );
+
+        return PrescriptionResponse.from(prescription);
+    }
+
+    @Override
+    @Transactional
+    public PrescriptionResponse finalizePrescription(
+            UUID prescriptionId,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    ) {
+        Prescription prescription = getPrescriptionForUpdate(prescriptionId);
+
+        prescription.finalizePrescription();
+
+        audit(
+                principal,
+                httpRequest,
+                "PRESCRIPTION_FINALIZED",
+                prescription,
+                "Prescription finalized"
+        );
+
+        return PrescriptionResponse.from(prescription);
+    }
+
+    @Override
+    @Transactional
+    public PrescriptionResponse voidPrescription(
+            UUID prescriptionId,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    ) {
+        Prescription prescription = getPrescriptionForUpdate(prescriptionId);
+
+        prescription.voidPrescription();
+
+        audit(
+                principal,
+                httpRequest,
+                "PRESCRIPTION_VOIDED",
+                prescription,
+                "Prescription voided"
+        );
+
+        return PrescriptionResponse.from(prescription);
+    }
+
+    private Prescription getPrescriptionForUpdate(UUID id) {
+        return prescriptionRepository.findByIdForUpdate(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Prescription not found"));
+    }
+
+    private void audit(
+            CustomUserDetails principal,
+            HttpServletRequest request,
+            String action,
+            Prescription prescription,
+            String details
+    ) {
+        auditLogService.recordBusinessEvent(
+                principal.getId(),
+                principal.getUsername(),
+                action,
+                "PRESCRIPTION",
+                prescription.getId().toString(),
+                request != null ? request.getRemoteAddr() : null,
+                details
+        );
+    }
+}

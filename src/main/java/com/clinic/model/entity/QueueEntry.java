@@ -1,5 +1,6 @@
 package com.clinic.model.entity;
 
+import com.clinic.appointment.model.entity.Appointment;
 import com.clinic.exception.exceptions.ResourceConflictException;
 import com.clinic.model.enums.QueueSource;
 import com.clinic.model.enums.QueueStatus;
@@ -150,5 +151,15 @@ public class QueueEntry {
 
         this.status = QueueStatus.WAITING;
         this.checkedInAt = Instant.now();
+    }
+
+    public void expire() {
+        if (this.status != QueueStatus.RESERVED) {
+            throw new IllegalStateException(
+                    "Only reserved queue entries can expire"
+            );
+        }
+
+        this.status = QueueStatus.EXPIRED;
     }
 }

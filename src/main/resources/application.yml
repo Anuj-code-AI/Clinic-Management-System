@@ -46,3 +46,34 @@ app:
     email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
     full-name: ${APP_BOOTSTRAP_ADMIN_FULL_NAME:}
     password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
+
+  twilio:
+    account-sid: ${TWILIO_ACCOUNT_SID:}
+    auth-token: ${TWILIO_AUTH_TOKEN:}
+    whatsapp-from: ${TWILIO_WHATSAPP_FROM:whatsapp:+14155238886}
+    public-base-url: ${TWILIO_PUBLIC_BASE_URL:http://localhost:8080}
+    validate-webhook-signature: ${TWILIO_VALIDATE_SIGNATURE:true}
+    clinic-name: ${CLINIC_NAME:Our Clinic}
+
+  otp:
+    length: 8
+    expiry-minutes: 5
+    max-attempts: 5
+    resend-cooldown-seconds: 60
+    phone-hourly-limit: 3
+    ip-hourly-limit: 10
+    hmac-secret: ${OTP_HMAC_SECRET}
+
+  booking:
+    timezone: Asia/Kolkata
+    advance-booking-days: 30
+    slot-duration-minutes: 20
+    reservation-grace-period-minutes: 10
+    reservation-expiry:
+      fixed-delay-ms: 30000
+      batch-size: 100
+
+  prescription:
+    delivery:
+      fixed-delay-ms: 10000
+      batch-size: 10

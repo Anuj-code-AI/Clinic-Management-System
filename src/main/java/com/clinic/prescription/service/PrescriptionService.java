@@ -1,0 +1,48 @@
+package com.clinic.prescription.service;
+
+import com.clinic.prescription.dto.request.AddPrescriptionItemRequest;
+import com.clinic.prescription.dto.request.CreatePrescriptionRequest;
+import com.clinic.prescription.dto.response.PrescriptionResponse;
+import com.clinic.security.CustomUserDetails;
+import jakarta.servlet.http.HttpServletRequest;
+
+import java.util.UUID;
+
+public interface PrescriptionService {
+
+    PrescriptionResponse create(
+            CreatePrescriptionRequest request,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    );
+
+    PrescriptionResponse getById(UUID id);
+
+    PrescriptionResponse getByQueueEntryId(UUID queueEntryId);
+
+    PrescriptionResponse addItem(
+            UUID prescriptionId,
+            AddPrescriptionItemRequest request,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    );
+
+    PrescriptionResponse removeItem(
+            UUID prescriptionId,
+            UUID itemId,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    );
+
+    PrescriptionResponse finalizePrescription(
+            UUID prescriptionId,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    );
+
+    PrescriptionResponse voidPrescription(
+            UUID prescriptionId,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    );
+}

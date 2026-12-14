@@ -1,8 +1,8 @@
 package com.clinic.service;
 
+import com.clinic.appointment.model.entity.Appointment;
 import com.clinic.dto.response.QueueEntryResponse;
 import com.clinic.exception.exceptions.ResourceNotFoundException;
-import com.clinic.model.entity.Appointment;
 import com.clinic.model.entity.QueueEntry;
 import com.clinic.model.enums.QueueSource;
 import com.clinic.model.enums.QueueStatus;
@@ -10,13 +10,18 @@ import com.clinic.repository.QueueEntryRepository;
 import com.clinic.security.CustomUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.clinic.booking.config.BookingProperties;
+import com.clinic.appointment.model.enums.AppointmentStatus;
+import com.clinic.exception.exceptions.ResourceConflictException;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.UUID;
 
 @Service
@@ -24,9 +29,10 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class QueueServiceImpl implements QueueService {
 
-    private static final ZoneId CLINIC_ZONE =
-            ZoneId.of("Asia/Kolkata");
+    @Value("${app.booking.reservation-grace-period-minutes:10}")
+    private int reservationGracePeriodMinutes;
 
+    private final BookingProperties bookingProperties;
     private final QueueEntryRepository queueEntryRepository;
     private final AuditLogService auditLogService;
 
@@ -40,7 +46,7 @@ public class QueueServiceImpl implements QueueService {
     ) {
         LocalDate queueDate = date != null
                 ? date
-                : LocalDate.now(CLINIC_ZONE);
+                : LocalDate.now(bookingProperties.zoneId());
 
         String normalizedSearch = search == null || search.isBlank()
                 ? null
@@ -159,6 +165,76 @@ public class QueueServiceImpl implements QueueService {
         return QueueEntryResponse.from(entry);
     }
 
+    @Override
+    @Transactional
+    public QueueEntryResponse checkIn(
+            UUID queueEntryId,
+            CustomUserDetails principal,
+            HttpServletRequest request
+    ) {
+        QueueEntry entry = getEntryForUpdate(queueEntryId);
+
+        if (entry.getStatus() != QueueStatus.RESERVED) {
+            throw new ResourceConflictException(
+                    "Only reserved online appointments can be checked in"
+            );
+        }
+
+        Appointment appointment = entry.getAppointment();
+
+        if (appointment == null) {
+            throw new ResourceConflictException(
+                    "Appointment not found for this reservation"
+            );
+        }
+
+        if (appointment.getStatus() != AppointmentStatus.BOOKED
+                && appointment.getStatus() != AppointmentStatus.CONFIRMED) {
+            throw new ResourceConflictException(
+                    "Appointment cannot be checked in"
+            );
+        }
+
+        Instant now = Instant.now();
+
+        LocalDate clinicDate = now
+                .atZone(bookingProperties.zoneId())
+                .toLocalDate();
+
+        if (!appointment.getAppointmentDate().equals(clinicDate)) {
+            throw new ResourceConflictException(
+                    "Check-in is only available on the appointment date"
+            );
+        }
+
+        Instant graceCutoff = LocalDateTime.of(
+                        appointment.getAppointmentDate(),
+                        appointment.getStartTime()
+                ).atZone(bookingProperties.zoneId())
+                .plusMinutes(gracePeriodMinutes())
+                .toInstant();
+
+        if (!now.isBefore(graceCutoff)) {
+            throw new ResourceConflictException(
+                    "The appointment check-in grace period has expired"
+            );
+        }
+
+        // Update appointment and queue entry in the same transaction.
+        appointment.markCheckedIn();
+        entry.checkIn();
+
+        audit(
+                principal,
+                request,
+                "QUEUE_ENTRY_CHECKED_IN",
+                entry,
+                "Online appointment reservation checked in"
+        );
+
+        return QueueEntryResponse.from(entry);
+    }
+
     private QueueEntry getEntryForUpdate(UUID id) {
         return queueEntryRepository.findByIdForUpdate(id)
                 .orElseThrow(() ->
@@ -184,5 +260,15 @@ public class QueueServiceImpl implements QueueService {
                 request != null ? request.getRemoteAddr() : null,
                 details
         );
+    }
+
+    private int gracePeriodMinutes() {
+        if (reservationGracePeriodMinutes < 0) {
+            throw new IllegalStateException(
+                    "Reservation grace period cannot be negative"
+            );
+        }
+
+        return reservationGracePeriodMinutes;
     }
 }

@@ -45,4 +45,10 @@ public interface QueueService {
             CustomUserDetails principal,
             HttpServletRequest request
     );
+
+    QueueEntryResponse checkIn(
+            UUID queueEntryId,
+            CustomUserDetails principal,
+            HttpServletRequest request
+    );
 }
