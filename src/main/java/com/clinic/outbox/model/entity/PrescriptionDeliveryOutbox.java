@@ -101,4 +101,25 @@ public class PrescriptionDeliveryOutbox {
     public boolean hasAttemptsRemaining() {
         return this.attemptCount < this.maxAttempts;
     }
+
+    public void markDelivered() {
+        if (this.status == DeliveryStatus.DELIVERED) {
+            return;
+        }
+
+        this.status = DeliveryStatus.DELIVERED;
+        this.lastError = null;
+        this.updatedAt = OffsetDateTime.now();
+    }
+
+    public void markUndelivered(String error) {
+        if (this.status == DeliveryStatus.DELIVERED
+                || this.status == DeliveryStatus.UNDELIVERED) {
+            return;
+        }
+
+        this.status = DeliveryStatus.UNDELIVERED;
+        this.lastError = error;
+        this.updatedAt = OffsetDateTime.now();
+    }
 }

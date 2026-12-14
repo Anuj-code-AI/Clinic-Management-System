@@ -81,7 +81,8 @@ public class SecurityConfig {
 
                     auth.requestMatchers(
                             HttpMethod.GET,
-                            "/api/v1/booking/availability"
+                            "/api/v1/booking/availability",
+                            "/public/prescriptions/*/pdf"
                     ).permitAll();
 
                     auth.requestMatchers(
@@ -90,6 +91,11 @@ public class SecurityConfig {
                             "/api/v1/booking/otp/verify",
                             "/api/v1/booking"
                     ).permitAll();
+
+                    auth.requestMatchers(
+                            "/api/v1/webhooks/twilio/**"
+                    ).permitAll();
+
                     auth.requestMatchers("/api/**").authenticated();
 
                     auth.anyRequest().permitAll();

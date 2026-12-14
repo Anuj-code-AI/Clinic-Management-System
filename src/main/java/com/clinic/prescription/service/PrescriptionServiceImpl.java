@@ -4,12 +4,15 @@ import com.clinic.exception.exceptions.ResourceConflictException;
 import com.clinic.exception.exceptions.ResourceNotFoundException;
 import com.clinic.model.entity.QueueEntry;
 import com.clinic.model.entity.User;
+import com.clinic.outbox.repository.PrescriptionDeliveryOutboxRepository;
+import com.clinic.outbox.service.PrescriptionDeliveryOutboxService;
 import com.clinic.prescription.dto.request.AddPrescriptionItemRequest;
 import com.clinic.prescription.dto.request.CreatePrescriptionRequest;
 import com.clinic.prescription.dto.response.PrescriptionResponse;
 import com.clinic.prescription.entity.Prescription;
 import com.clinic.prescription.entity.PrescriptionItem;
 import com.clinic.prescription.repository.PrescriptionRepository;
+import com.clinic.repository.PatientConsentRepository;
 import com.clinic.repository.QueueEntryRepository;
 import com.clinic.repository.UserRepository;
 import com.clinic.security.CustomUserDetails;
@@ -18,6 +21,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.clinic.model.enums.ConsentType;
+import com.clinic.outbox.model.enums.DeliveryStatus;
+import com.clinic.util.WhatsAppPhoneNumber;
 
 import java.util.UUID;
 
@@ -26,10 +32,13 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class PrescriptionServiceImpl implements PrescriptionService {
 
+    private final PrescriptionDeliveryOutboxService deliveryOutboxService;
+    private final PatientConsentRepository patientConsentRepository;
     private final PrescriptionRepository prescriptionRepository;
     private final QueueEntryRepository queueEntryRepository;
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
+    private final PrescriptionDeliveryOutboxRepository prescriptionDeliveryOutboxRepository;
 
     @Override
     @Transactional
@@ -203,6 +212,73 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         );
 
         return PrescriptionResponse.from(prescription);
+    }
+
+    @Override
+    @Transactional
+    public void requestWhatsAppDelivery(
+            UUID prescriptionId,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    ) {
+        Prescription prescription = getPrescriptionForUpdate(prescriptionId);
+
+        if (prescription.getStatus()
+                != com.clinic.prescription.enums.PrescriptionStatus.FINALIZED) {
+            throw new ResourceConflictException(
+                    "Only finalized prescriptions can be sent"
+            );
+        }
+
+        boolean consentGranted = patientConsentRepository
+                .findFirstByPatient_IdAndConsentTypeOrderByRecordedAtDesc(
+                        prescription.getPatient().getId(),
+                        ConsentType.WHATSAPP_PRESCRIPTION_DELIVERY
+                )
+                .map(consent -> consent.isGranted())
+                .orElse(false);
+
+        if (!consentGranted) {
+            throw new ResourceConflictException(
+                    "Patient has not granted WhatsApp prescription delivery consent"
+            );
+        }
+
+        boolean activeDeliveryExists =
+                prescriptionDeliveryOutboxRepository
+                        .existsByPrescriptionIdAndStatusIn(
+                                prescriptionId,
+                                java.util.List.of(
+                                        DeliveryStatus.PENDING,
+                                        DeliveryStatus.PROCESSING,
+                                        DeliveryStatus.SUBMITTED,
+                                        DeliveryStatus.DELIVERED
+                                )
+                        );
+
+        if (activeDeliveryExists) {
+            throw new ResourceConflictException(
+                    "A prescription delivery has already been submitted"
+            );
+        }
+
+        String phone = WhatsAppPhoneNumber.normalize(
+                prescription.getPatientPhoneSnapshot()
+        );
+
+        deliveryOutboxService.enqueue(
+                prescription.getId(),
+                prescription.getPatient().getId(),
+                phone
+        );
+
+        audit(
+                principal,
+                httpRequest,
+                "PRESCRIPTION_WHATSAPP_QUEUED",
+                prescription,
+                "Prescription delivery queued"
+        );
     }
 
     private Prescription getPrescriptionForUpdate(UUID id) {

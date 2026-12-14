@@ -45,4 +45,10 @@ public interface PrescriptionService {
             CustomUserDetails principal,
             HttpServletRequest httpRequest
     );
+
+    void requestWhatsAppDelivery(
+            UUID prescriptionId,
+            CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    );
 }

@@ -3,12 +3,12 @@ package com.clinic.whatsapp.gateway;
 import com.clinic.exception.exceptions.TwilioDeliveryException;
 import com.clinic.util.WhatsAppPhoneNumber;
 import com.clinic.whatsapp.config.WhatsAppProperties;
-import com.twilio.Twilio;
-import com.twilio.rest.api.v2010.account.Message;
-import com.twilio.type.PhoneNumber;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import com.twilio.Twilio;
+import com.twilio.rest.api.v2010.account.Message;
+import com.twilio.type.PhoneNumber;
 
 import java.net.URI;
 import java.util.List;
@@ -68,6 +68,10 @@ public class TwilioWhatsAppGateway implements WhatsAppGateway {
                             body
                     )
                     .setMediaUrl(List.of(mediaUrl))
+                    .setStatusCallback(URI.create(
+                            properties.publicBaseUrl().replaceAll("/+$", "")
+                                    + "/api/v1/webhooks/twilio/whatsapp"
+                    ))
                     .create();
 
             return toResult(message);
@@ -97,7 +101,7 @@ public class TwilioWhatsAppGateway implements WhatsAppGateway {
             );
         }
 
-        if (!initialized.get()) {
+        if (!initialized) {
             initializeTwilio();
         }
     }

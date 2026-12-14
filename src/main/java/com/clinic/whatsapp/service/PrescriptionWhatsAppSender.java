@@ -14,7 +14,7 @@ public class PrescriptionWhatsAppSender {
     private final WhatsAppDeliveryService deliveryService;
     private final WhatsAppProperties properties;
 
-    public void sendPrescription(
+    public String sendPrescription(
             String phone,
             String patientName,
             URI pdfUrl
@@ -29,15 +29,15 @@ public class PrescriptionWhatsAppSender {
                 : patientName.trim();
 
         String message = """
-                Hello %s,
+            Hello %s,
 
-                Your prescription from %s is ready.
-                Please find the prescription PDF attached.
+            Your prescription from %s is ready.
+            Please find the prescription PDF attached.
 
-                Regards,
-                %s
-                """.formatted(safeName, clinicName, clinicName);
+            Regards,
+            %s
+            """.formatted(safeName, clinicName, clinicName);
 
-        deliveryService.sendMedia(phone, message, pdfUrl);
+        return deliveryService.sendMedia(phone, message, pdfUrl).sid();
     }
 }

@@ -1,0 +1,2452 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Clinic Management API",
+    "version": "1.0.0",
+    "description": "Generated from the supplied src(5).zip controllers and DTOs. Paths and DTO fields below are grounded in that source snapshot. Security is enforced by Spring Security and method-level role annotations. The frontend must not invent endpoints. Some endpoints return ApiResponse<T>; a few legacy endpoints return DTOs directly, as documented per operation."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Public Booking"
+    },
+    {
+      "name": "Authentication"
+    },
+    {
+      "name": "Patients"
+    },
+    {
+      "name": "Consent"
+    },
+    {
+      "name": "Queue & Walk-ins"
+    },
+    {
+      "name": "Doctor Availability"
+    },
+    {
+      "name": "Prescriptions"
+    },
+    {
+      "name": "Admin"
+    },
+    {
+      "name": "Twilio Webhook"
+    },
+    {
+      "name": "Public PDF"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {},
+          "errorCode": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "timestamp"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "DOCTOR",
+              "STAFF"
+            ]
+          }
+        }
+      },
+      "CurrentUserResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "DOCTOR",
+              "STAFF"
+            ]
+          }
+        }
+      },
+      "SendOtpRequest": {
+        "type": "object",
+        "required": [
+          "phone"
+        ],
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^\\\\+[1-9][0-9]{7,14}$",
+            "example": "+919876543210"
+          }
+        }
+      },
+      "SendOtpResponse": {
+        "type": "object",
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resendAfterSeconds": {
+            "type": "integer"
+          }
+        }
+      },
+      "VerifyOtpRequest": {
+        "type": "object",
+        "required": [
+          "challengeId",
+          "phone",
+          "otp"
+        ],
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\\\+[1-9][0-9]{7,14}$"
+          },
+          "otp": {
+            "type": "string",
+            "pattern": "^[0-9]{8}$",
+            "description": "Exactly 8 digits in the backend DTO."
+          }
+        }
+      },
+      "BookingRequest": {
+        "type": "object",
+        "required": [
+          "fullName",
+          "phone",
+          "appointmentDate",
+          "startTime",
+          "otpChallengeId"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\\\+[1-9]\\\\d{7,14}$"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 150
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE",
+              "OTHER"
+            ]
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "appointmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "otpChallengeId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AvailableSlot": {
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "time"
+          }
+        }
+      },
+      "AvailableSlotsResponse": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "slotDurationMinutes": {
+            "type": "integer"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AvailableSlot"
+            }
+          }
+        }
+      },
+      "BookingResponse": {
+        "type": "object",
+        "properties": {
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingReference": {
+            "type": "string"
+          },
+          "appointmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "appointmentStatus": {
+            "type": "string"
+          },
+          "queueEntryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "queueNumber": {
+            "type": "integer"
+          },
+          "queueStatus": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        }
+      },
+      "CreatePatientRequest": {
+        "type": "object",
+        "required": [
+          "fullName",
+          "phone"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE",
+              "OTHER"
+            ]
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "UpdatePatientRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CreatePatientRequest"
+          }
+        ]
+      },
+      "PatientResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PatientSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RecordConsentRequest": {
+        "type": "object",
+        "required": [
+          "consentType",
+          "granted"
+        ],
+        "properties": {
+          "consentType": {
+            "type": "string",
+            "enum": [
+              "WHATSAPP_PRESCRIPTION_DELIVERY"
+            ]
+          },
+          "granted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PatientConsentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "consentType": {
+            "type": "string"
+          },
+          "granted": {
+            "type": "boolean"
+          },
+          "recordedByUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WalkInRequest": {
+        "type": "object",
+        "properties": {
+          "patientId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Provide existing patientId OR patient details for a new patient."
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE",
+              "OTHER"
+            ]
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "WalkInResponse": {
+        "type": "object",
+        "properties": {
+          "queueEntryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "queueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "queueNumber": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "QueueEntryResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "patientPhone": {
+            "type": "string"
+          },
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "queueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "queueNumber": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "checkedInAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CancelQueueRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "DoctorAvailabilityRequest": {
+        "type": "object",
+        "required": [
+          "dayOfWeek",
+          "startTime",
+          "endTime"
+        ],
+        "properties": {
+          "dayOfWeek": {
+            "type": "string",
+            "enum": [
+              "MONDAY",
+              "TUESDAY",
+              "WEDNESDAY",
+              "THURSDAY",
+              "FRIDAY",
+              "SATURDAY",
+              "SUNDAY"
+            ]
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "time"
+          }
+        }
+      },
+      "UpdateAvailabilityStatusRequest": {
+        "type": "object",
+        "required": [
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DoctorAvailabilityResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dayOfWeek": {
+            "type": "string"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateUser": {
+        "type": "object",
+        "required": [
+          "username",
+          "email",
+          "role"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 160
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "DOCTOR",
+              "STAFF"
+            ]
+          }
+        }
+      },
+      "CreatedUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string"
+          },
+          "temporaryPassword": {
+            "type": "string",
+            "description": "Shown only once; display securely and do not persist in browser storage."
+          }
+        }
+      },
+      "UserSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreatePrescriptionRequest": {
+        "type": "object",
+        "required": [
+          "queueEntryId"
+        ],
+        "properties": {
+          "queueEntryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diagnosis": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "followUpDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "AddPrescriptionItemRequest": {
+        "type": "object",
+        "required": [
+          "medicineName",
+          "dosage",
+          "frequency",
+          "quantity",
+          "sortOrder"
+        ],
+        "properties": {
+          "medicineName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "dosage": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "frequency": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "durationDays": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "PrescriptionItemResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "medicineName": {
+            "type": "string"
+          },
+          "dosage": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "durationDays": {
+            "type": "integer",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "instructions": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer"
+          }
+        }
+      },
+      "PrescriptionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "queueEntryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doctorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "patientPhone": {
+            "type": "string"
+          },
+          "doctorName": {
+            "type": "string"
+          },
+          "diagnosis": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "followUpDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "FINALIZED",
+              "VOID"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionItemResponse"
+            }
+          },
+          "prescribedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finalizedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PrescriptionDeliveryStatusResponse": {
+        "type": "object",
+        "properties": {
+          "outboxId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prescriptionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "SUBMITTED",
+              "DELIVERED",
+              "UNDELIVERED",
+              "FAILED"
+            ]
+          },
+          "attemptCount": {
+            "type": "integer"
+          },
+          "maxAttempts": {
+            "type": "integer"
+          },
+          "twilioMessageSid": {
+            "type": "string"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/booking/availability": {
+      "get": {
+        "tags": [
+          "Public Booking"
+        ],
+        "summary": "Get available appointment slots",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<AvailableSlotsResponse>"
+          }
+        },
+        "description": "Returns slots for one date; clinic timezone and slot duration are included in data.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/booking/otp/send": {
+      "post": {
+        "tags": [
+          "Public Booking"
+        ],
+        "summary": "Send booking OTP to WhatsApp",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<SendOtpResponse>"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendOtpRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/booking/otp/verify": {
+      "post": {
+        "tags": [
+          "Public Booking"
+        ],
+        "summary": "Verify booking OTP",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<Void>"
+          },
+          "400": {
+            "description": "Invalid/expired OTP"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/booking": {
+      "post": {
+        "tags": [
+          "Public Booking"
+        ],
+        "summary": "Book an appointment",
+        "responses": {
+          "201": {
+            "description": "ApiResponse<BookingResponse>"
+          },
+          "400": {
+            "description": "Validation or booking rule failure"
+          },
+          "409": {
+            "description": "Slot unavailable"
+          }
+        },
+        "description": "Requires a verified OTP challenge for the same phone; use otpChallengeId from the send step.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Login internal user",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<AuthResponse>; refreshToken is set as HttpOnly cookie"
+          },
+          "401": {
+            "description": "Invalid credentials"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Refresh access token",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<AuthResponse>; refresh cookie rotated"
+          },
+          "401": {
+            "description": "Missing/invalid refresh token"
+          }
+        },
+        "description": "Send browser cookies with credentials: include."
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Logout and clear refresh cookie",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<Void>; refresh cookie cleared"
+          }
+        },
+        "description": "Send browser cookies with credentials: include."
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Get current authenticated user",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<CurrentUserResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/patients": {
+      "get": {
+        "tags": [
+          "Patients"
+        ],
+        "summary": "Search patients",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<Page<PatientSummaryResponse>>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Patients"
+        ],
+        "summary": "Create patient",
+        "responses": {
+          "201": {
+            "description": "ApiResponse<PatientResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePatientRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}": {
+      "get": {
+        "tags": [
+          "Patients"
+        ],
+        "summary": "Get patient details",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<PatientResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Patients"
+        ],
+        "summary": "Update patient",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<PatientResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePatientRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/patients/{patientId}/deactivate": {
+      "patch": {
+        "tags": [
+          "Patients"
+        ],
+        "summary": "Deactivate patient",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<Void>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/patients/{patientId}/activate": {
+      "patch": {
+        "tags": [
+          "Patients"
+        ],
+        "summary": "Activate patient",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<Void>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/patients/{patientId}/consents": {
+      "post": {
+        "tags": [
+          "Consent"
+        ],
+        "summary": "Record patient consent state",
+        "responses": {
+          "201": {
+            "description": "ApiResponse<PatientConsentResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordConsentRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Consent"
+        ],
+        "summary": "Get consent history",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<List<PatientConsentResponse>>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/patients/{patientId}/consents/current": {
+      "get": {
+        "tags": [
+          "Consent"
+        ],
+        "summary": "Get current consent records",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<List<PatientConsentResponse>>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/walk-ins": {
+      "post": {
+        "tags": [
+          "Queue & Walk-ins"
+        ],
+        "summary": "Register walk-in patient",
+        "responses": {
+          "201": {
+            "description": "WalkInResponse (direct JSON, not ApiResponse)"
+          }
+        },
+        "description": "Authenticated DOCTOR or STAFF. Provide patientId for existing patient, or new-patient fields.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkInRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/queue": {
+      "get": {
+        "tags": [
+          "Queue & Walk-ins"
+        ],
+        "summary": "Get clinic queue",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<Page<QueueEntryResponse>>"
+          }
+        },
+        "description": "DOCTOR or STAFF. Defaults are applied by Spring Pageable if omitted.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/queue/{id}/start": {
+      "patch": {
+        "tags": [
+          "Queue & Walk-ins"
+        ],
+        "summary": "Start consultation",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<QueueEntryResponse>"
+          }
+        },
+        "description": "Role required: DOCTOR.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/queue/{id}/complete": {
+      "patch": {
+        "tags": [
+          "Queue & Walk-ins"
+        ],
+        "summary": "Complete consultation",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<QueueEntryResponse>"
+          }
+        },
+        "description": "Role required: DOCTOR.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/queue/{id}/skip": {
+      "patch": {
+        "tags": [
+          "Queue & Walk-ins"
+        ],
+        "summary": "Skip queue entry",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<QueueEntryResponse>"
+          }
+        },
+        "description": "Role required: DOCTOR or STAFF.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/queue/{id}/cancel": {
+      "patch": {
+        "tags": [
+          "Queue & Walk-ins"
+        ],
+        "summary": "Cancel queue entry",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<QueueEntryResponse>"
+          }
+        },
+        "description": "Role required: DOCTOR or STAFF.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelQueueRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/queue/{id}/check-in": {
+      "patch": {
+        "tags": [
+          "Queue & Walk-ins"
+        ],
+        "summary": "Check in patient",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<QueueEntryResponse>"
+          }
+        },
+        "description": "Role required: DOCTOR or STAFF.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/queue-counters/{queueDate}": {
+      "get": {
+        "tags": [
+          "Queue & Walk-ins"
+        ],
+        "summary": "Get daily queue counter",
+        "responses": {
+          "200": {
+            "description": "DailyQueueCounterResponse (direct JSON)"
+          }
+        },
+        "description": "DOCTOR or STAFF.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "queueDate",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/doctor-availability": {
+      "get": {
+        "tags": [
+          "Doctor Availability"
+        ],
+        "summary": "List doctor availability",
+        "responses": {
+          "200": {
+            "description": "List<DoctorAvailabilityResponse> (direct JSON)"
+          }
+        },
+        "description": "DOCTOR or STAFF.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Doctor Availability"
+        ],
+        "summary": "Create doctor availability",
+        "responses": {
+          "201": {
+            "description": "DoctorAvailabilityResponse (direct JSON)"
+          }
+        },
+        "description": "DOCTOR or STAFF.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoctorAvailabilityRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/doctor-availability/{id}": {
+      "get": {
+        "tags": [
+          "Doctor Availability"
+        ],
+        "summary": "Get availability entry",
+        "responses": {
+          "200": {
+            "description": "DoctorAvailabilityResponse (direct JSON)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Doctor Availability"
+        ],
+        "summary": "Update availability entry",
+        "responses": {
+          "200": {
+            "description": "DoctorAvailabilityResponse (direct JSON)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoctorAvailabilityRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Doctor Availability"
+        ],
+        "summary": "Delete availability entry",
+        "responses": {
+          "200": {
+            "description": "No content / empty response; confirm framework response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/doctor-availability/{id}/active": {
+      "patch": {
+        "tags": [
+          "Doctor Availability"
+        ],
+        "summary": "Activate or deactivate availability entry",
+        "responses": {
+          "200": {
+            "description": "DoctorAvailabilityResponse (direct JSON)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAvailabilityStatusRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/prescriptions": {
+      "post": {
+        "tags": [
+          "Prescriptions"
+        ],
+        "summary": "Create prescription draft",
+        "responses": {
+          "201": {
+            "description": "ApiResponse<PrescriptionResponse>"
+          }
+        },
+        "description": "DOCTOR only. queueEntryId identifies the visit.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePrescriptionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/prescriptions/{id}": {
+      "get": {
+        "tags": [
+          "Prescriptions"
+        ],
+        "summary": "Get prescription",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<PrescriptionResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/prescriptions/queue-entry/{queueEntryId}": {
+      "get": {
+        "tags": [
+          "Prescriptions"
+        ],
+        "summary": "Get prescription by queue entry",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<PrescriptionResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "queueEntryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/prescriptions/{id}/items": {
+      "post": {
+        "tags": [
+          "Prescriptions"
+        ],
+        "summary": "Add item to draft prescription",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<PrescriptionResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPrescriptionItemRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/prescriptions/{id}/items/{itemId}": {
+      "delete": {
+        "tags": [
+          "Prescriptions"
+        ],
+        "summary": "Remove item from prescription",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<PrescriptionResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/prescriptions/{id}/finalize": {
+      "patch": {
+        "tags": [
+          "Prescriptions"
+        ],
+        "summary": "Finalize prescription",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<PrescriptionResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/prescriptions/{id}/void": {
+      "patch": {
+        "tags": [
+          "Prescriptions"
+        ],
+        "summary": "Void prescription",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<PrescriptionResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/prescriptions/{id}/send-whatsapp": {
+      "post": {
+        "tags": [
+          "Prescriptions"
+        ],
+        "summary": "Queue prescription PDF for WhatsApp delivery",
+        "responses": {
+          "202": {
+            "description": "ApiResponse<Void>"
+          },
+          "400": {
+            "description": "Not finalized or consent not granted"
+          },
+          "409": {
+            "description": "Active delivery already exists"
+          }
+        },
+        "description": "DOCTOR only. Backend checks latest WHATSAPP_PRESCRIPTION_DELIVERY consent record.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/prescriptions/{id}/delivery-status": {
+      "get": {
+        "tags": [
+          "Prescriptions"
+        ],
+        "summary": "Get latest WhatsApp delivery status",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<PrescriptionDeliveryStatusResponse>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "List internal users",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<List<UserSummary>>"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Create internal user",
+        "responses": {
+          "201": {
+            "description": "ApiResponse<CreatedUser>"
+          }
+        },
+        "description": "ADMIN only. Temporary password is returned once; display it securely and do not store it.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUser"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{id}/active": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Set user active state",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<UserSummary>"
+          }
+        },
+        "description": "ADMIN only. Use ?value=false to deactivate, ?value=true to activate.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "value",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "List audit logs",
+        "responses": {
+          "200": {
+            "description": "ApiResponse<Page<AuditLog>>>"
+          }
+        },
+        "description": "ADMIN only. Default page size 50, createdAt descending. This is a paginated polling endpoint, not a websocket/SSE stream.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/webhooks/twilio/whatsapp": {
+      "post": {
+        "tags": [
+          "Twilio Webhook"
+        ],
+        "summary": "Twilio WhatsApp status callback",
+        "description": "Twilio posts application/x-www-form-urlencoded fields MessageSid, MessageStatus and optional ErrorCode. Backend validates X-Twilio-Signature when configured. Frontend must not call this endpoint.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "MessageSid": {
+                    "type": "string"
+                  },
+                  "MessageStatus": {
+                    "type": "string"
+                  },
+                  "ErrorCode": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "MessageSid",
+                  "MessageStatus"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Callback accepted"
+          },
+          "401": {
+            "description": "Invalid or missing signature"
+          }
+        }
+      }
+    },
+    "/public/prescriptions/{id}/pdf": {
+      "get": {
+        "tags": [
+          "Public PDF"
+        ],
+        "summary": "Download signed prescription PDF",
+        "description": "Twilio fetches this URL. The frontend should not construct it; it is generated and sent by the backend. Query parameters are required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expires",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "signature",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF bytes",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid signature, expired link or missing prescription"
+          }
+        }
+      }
+    }
+  }
+}

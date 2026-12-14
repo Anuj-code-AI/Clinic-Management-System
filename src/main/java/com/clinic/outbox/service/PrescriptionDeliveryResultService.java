@@ -12,4 +12,8 @@ public interface PrescriptionDeliveryResultService {
             String error,
             OffsetDateTime nextAttemptAt
     );
+
+    void markDelivered(String messageSid);
+
+    void markUndelivered(String messageSid, String error);
 }

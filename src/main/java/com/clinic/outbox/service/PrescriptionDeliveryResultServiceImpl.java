@@ -43,4 +43,18 @@ public class PrescriptionDeliveryResultServiceImpl
 
         entry.markRetry(error, nextAttemptAt);
     }
+
+    @Override
+    @Transactional
+    public void markDelivered(String messageSid) {
+        repository.findByTwilioMessageSid(messageSid)
+                .ifPresent(PrescriptionDeliveryOutbox::markDelivered);
+    }
+
+    @Override
+    @Transactional
+    public void markUndelivered(String messageSid, String error) {
+        repository.findByTwilioMessageSid(messageSid)
+                .ifPresent(entry -> entry.markUndelivered(error));
+    }
 }

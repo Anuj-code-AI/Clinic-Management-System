@@ -1,5 +1,7 @@
 package com.clinic.prescription.controller;
 
+import com.clinic.outbox.dto.response.PrescriptionDeliveryStatusResponse;
+import com.clinic.outbox.service.PrescriptionDeliveryStatusService;
 import com.clinic.payload.ApiResponse;
 import com.clinic.prescription.dto.request.AddPrescriptionItemRequest;
 import com.clinic.prescription.dto.request.CreatePrescriptionRequest;
@@ -24,6 +26,7 @@ import java.util.UUID;
 public class PrescriptionController {
 
     private final PrescriptionService prescriptionService;
+    private final PrescriptionDeliveryStatusService deliveryStatusService;
 
     @PostMapping
     public ResponseEntity<ApiResponse<PrescriptionResponse>> create(
@@ -127,6 +130,35 @@ public class PrescriptionController {
                         prescriptionService.voidPrescription(
                                 id, principal, httpRequest
                         )
+                )
+        );
+    }
+
+    @PostMapping("/{id}/send-whatsapp")
+    public ResponseEntity<ApiResponse<Void>> sendWhatsApp(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    ) {
+        prescriptionService.requestWhatsAppDelivery(
+                id, principal, httpRequest
+        );
+
+        return ResponseEntity.accepted().body(
+                ApiResponse.success(
+                        "Prescription delivery queued",
+                        null
+                )
+        );
+    }
+
+    @GetMapping("/{id}/delivery-status")
+    public ResponseEntity<ApiResponse<PrescriptionDeliveryStatusResponse>>
+    deliveryStatus(@PathVariable UUID id) {
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        "Prescription delivery status retrieved",
+                        deliveryStatusService.getLatestStatus(id)
                 )
         );
     }
