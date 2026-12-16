@@ -1,6 +1,7 @@
 package com.clinic.controller;
 
 import com.clinic.dto.response.DailyQueueCounterResponse;
+import com.clinic.payload.ApiResponse;
 import com.clinic.service.DailyQueueCounterService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -24,13 +25,16 @@ public class DailyQueueCounterController {
     private final DailyQueueCounterService counterService;
 
     @GetMapping("/{queueDate}")
-    public ResponseEntity<DailyQueueCounterResponse> getCounter(
+    public ResponseEntity<ApiResponse<DailyQueueCounterResponse>> getCounter(
             @PathVariable
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate queueDate) {
 
         return ResponseEntity.ok(
-                counterService.getCounter(queueDate)
+                ApiResponse.success(
+                        "Queue loaded successfully",
+                        counterService.getCounter(queueDate)
+                )
         );
     }
 }

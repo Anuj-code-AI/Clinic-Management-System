@@ -23,7 +23,7 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
-      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-clinic}
+      DB_URL: ${DB_URL:-jdbc:postgresql://localhost:5432/clinic}
       DB_USERNAME: ${DB_USERNAME:-clinic_app}
       DB_PASSWORD: ${DB_PASSWORD:-password}
       APP_JWT_SECRET: ${APP_JWT_SECRET:-hdjusiouithuiewhuitynjisughiutns}

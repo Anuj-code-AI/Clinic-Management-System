@@ -28,21 +28,35 @@ public interface QueueEntryRepository
             @Param("id") UUID id
     );;
 
-    @Query("""
-        SELECT q
-        FROM QueueEntry q
-        JOIN FETCH q.patient p
-        LEFT JOIN FETCH q.appointment a
-        WHERE q.queueDate = :queueDate
-          AND (:status IS NULL OR q.status = :status)
-          AND (:source IS NULL OR q.source = :source)
-          AND (
-              :search IS NULL
-              OR LOWER(p.fullName) LIKE LOWER(CONCAT('%', :search, '%'))
-              OR p.phone LIKE CONCAT('%', :search, '%')
-          )
-        ORDER BY q.queueNumber ASC
-        """)
+    @Query(
+            value = """
+                SELECT q
+                FROM QueueEntry q
+                JOIN FETCH q.patient p
+                LEFT JOIN FETCH q.appointment a
+                WHERE q.queueDate = :queueDate
+                  AND (:status IS NULL OR q.status = :status)
+                  AND (:source IS NULL OR q.source = :source)
+                  AND (
+                      :search IS NULL
+                      OR LOWER(p.fullName) LIKE :search
+                      OR p.phone LIKE :search
+                  )
+                """,
+            countQuery = """
+                SELECT COUNT(q)
+                FROM QueueEntry q
+                JOIN q.patient p
+                WHERE q.queueDate = :queueDate
+                  AND (:status IS NULL OR q.status = :status)
+                  AND (:source IS NULL OR q.source = :source)
+                  AND (
+                      :search IS NULL
+                      OR LOWER(p.fullName) LIKE :search
+                      OR p.phone LIKE :search
+                  )
+                """
+    )
     Page<QueueEntry> searchQueue(
             @Param("queueDate") LocalDate queueDate,
             @Param("status") QueueStatus status,

@@ -3,6 +3,7 @@ package com.clinic.controller;
 import com.clinic.dto.request.DoctorAvailabilityRequest;
 import com.clinic.dto.request.UpdateAvailabilityStatusRequest;
 import com.clinic.dto.response.DoctorAvailabilityResponse;
+import com.clinic.payload.ApiResponse;
 import com.clinic.security.CustomUserDetails;
 import com.clinic.service.DoctorAvailabilityService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,7 +29,7 @@ public class DoctorAvailabilityController {
     private final DoctorAvailabilityService availabilityService;
 
     @PostMapping
-    public ResponseEntity<DoctorAvailabilityResponse> createAvailability(
+    public ResponseEntity<ApiResponse<DoctorAvailabilityResponse>> createAvailability(
             @Valid @RequestBody DoctorAvailabilityRequest request,
             @AuthenticationPrincipal CustomUserDetails principal,
             HttpServletRequest httpRequest) {
@@ -36,27 +37,34 @@ public class DoctorAvailabilityController {
         DoctorAvailabilityResponse response =
                 availabilityService.createAvailability(request, principal, httpRequest);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Doctor availability created successfully", response));
     }
 
     @GetMapping
-    public ResponseEntity<List<DoctorAvailabilityResponse>> getAllAvailability() {
+    public ResponseEntity<ApiResponse<List<DoctorAvailabilityResponse>>> getAllAvailability() {
         return ResponseEntity.ok(
-                availabilityService.getAllAvailability()
+                ApiResponse.success(
+                        "Doctor availability list loaded successfully",
+                        availabilityService.getAllAvailability()
+                )
         );
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<DoctorAvailabilityResponse> getAvailabilityById(
+    public ResponseEntity<ApiResponse<DoctorAvailabilityResponse>> getAvailabilityById(
             @PathVariable UUID id) {
 
         return ResponseEntity.ok(
-                availabilityService.getAvailabilityById(id)
+                ApiResponse.success(
+                        "Doctor availability loaded successfully",
+                        availabilityService.getAvailabilityById(id)
+                )
         );
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<DoctorAvailabilityResponse> updateAvailability(
+    public ResponseEntity<ApiResponse<DoctorAvailabilityResponse>> updateAvailability(
             @PathVariable UUID id,
             @Valid @RequestBody DoctorAvailabilityRequest request,
             @AuthenticationPrincipal CustomUserDetails principal,
@@ -65,11 +73,13 @@ public class DoctorAvailabilityController {
         DoctorAvailabilityResponse response =
                 availabilityService.updateAvailability(id, request, principal, httpRequest);
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(
+                ApiResponse.success("Doctor availability updated successfully", response)
+        );
     }
 
     @PatchMapping("/{id}/active")
-    public ResponseEntity<DoctorAvailabilityResponse> updateAvailabilityStatus(
+    public ResponseEntity<ApiResponse<DoctorAvailabilityResponse>> updateAvailabilityStatus(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateAvailabilityStatusRequest request,
             @AuthenticationPrincipal CustomUserDetails principal,
@@ -80,17 +90,21 @@ public class DoctorAvailabilityController {
                         id, request.active(), principal, httpRequest
                 );
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(
+                ApiResponse.success("Doctor availability status updated successfully", response)
+        );
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteAvailability(
+    public ResponseEntity<ApiResponse<Void>> deleteAvailability(
             @PathVariable UUID id,
             @AuthenticationPrincipal CustomUserDetails principal,
             HttpServletRequest httpRequest) {
 
         availabilityService.deleteAvailability(id, principal, httpRequest);
 
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(
+                ApiResponse.success("Doctor availability deleted successfully", null)
+        );
     }
 }

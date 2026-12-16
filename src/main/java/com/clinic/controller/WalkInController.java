@@ -2,6 +2,7 @@ package com.clinic.controller;
 
 import com.clinic.dto.request.WalkInRequest;
 import com.clinic.dto.response.WalkInResponse;
+import com.clinic.payload.ApiResponse;
 import com.clinic.security.CustomUserDetails;
 import com.clinic.service.WalkInService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,7 +26,7 @@ public class WalkInController {
     private final WalkInService walkInService;
 
     @PostMapping
-    public ResponseEntity<WalkInResponse> registerWalkIn(
+    public ResponseEntity<ApiResponse<WalkInResponse>> registerWalkIn(
             @Valid @RequestBody WalkInRequest request,
             @AuthenticationPrincipal CustomUserDetails principal,
             HttpServletRequest httpRequest
@@ -39,6 +40,6 @@ public class WalkInController {
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(response);
+                .body(ApiResponse.success("Walk-in registered successfully", response));
     }
 }

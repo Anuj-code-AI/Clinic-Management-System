@@ -22,6 +22,7 @@ import com.clinic.exception.exceptions.ResourceConflictException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -48,15 +49,15 @@ public class QueueServiceImpl implements QueueService {
                 ? date
                 : LocalDate.now(bookingProperties.zoneId());
 
-        String normalizedSearch = search == null || search.isBlank()
+        String searchPattern = (search == null || search.isBlank())
                 ? null
-                : search.trim();
+                : "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
 
         return queueEntryRepository.searchQueue(
                 queueDate,
                 status,
                 source,
-                normalizedSearch,
+                searchPattern,
                 pageable
         ).map(QueueEntryResponse::from);
     }
