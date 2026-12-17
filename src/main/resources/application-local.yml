@@ -7,3 +7,9 @@ app:
 
   docs:
     enabled: true
+
+  # Local development (including ngrok tunneling from localhost):
+  # ngrok connects from 127.0.0.1 / ::1 and forwards the client IP in X-Forwarded-For.
+  proxy:
+    trust-forwarded-headers: ${APP_TRUST_FORWARDED_HEADERS:true}
+    trusted-proxies: ${APP_TRUSTED_PROXIES:127.0.0.1,::1}

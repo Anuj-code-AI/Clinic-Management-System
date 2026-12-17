@@ -5,6 +5,7 @@ import com.clinic.dto.response.PatientConsentResponse;
 import com.clinic.payload.ApiResponse;
 import com.clinic.security.CustomUserDetails;
 import com.clinic.service.PatientConsentService;
+import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import java.util.UUID;
 public class PatientConsentController {
 
     private final PatientConsentService consentService;
+    private final ClientIpResolver clientIpResolver;
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'STAFF')")
@@ -36,7 +38,7 @@ public class PatientConsentController {
                 patientId,
                 request,
                 principal.getId(),
-                httpRequest.getRemoteAddr()
+                clientIpResolver.resolveClientIp(httpRequest)
         );
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -55,7 +57,7 @@ public class PatientConsentController {
                 consentService.getConsentHistory(
                         patientId,
                         principal.getId(),
-                        httpRequest.getRemoteAddr()
+                        clientIpResolver.resolveClientIp(httpRequest)
                 )
         ));
     }
@@ -72,7 +74,7 @@ public class PatientConsentController {
                 consentService.getCurrentConsents(
                         patientId,
                         principal.getId(),
-                        httpRequest.getRemoteAddr()
+                        clientIpResolver.resolveClientIp(httpRequest)
                 )
         ));
     }

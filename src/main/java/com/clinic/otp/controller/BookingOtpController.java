@@ -6,6 +6,7 @@ import com.clinic.otp.dto.request.VerifyOtpRequest;
 import com.clinic.otp.dto.response.SendOtpResponse;
 import com.clinic.otp.service.OtpService;
 import com.clinic.payload.ApiResponse;
+import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 public class BookingOtpController {
 
     private final OtpService otpService;
+    private final ClientIpResolver clientIpResolver;
 
     @PostMapping("/send")
     public ResponseEntity<ApiResponse<SendOtpResponse>> sendOtp(
@@ -26,7 +28,7 @@ public class BookingOtpController {
     ) {
         SendOtpResponse response = otpService.sendBookingOtp(
                 request,
-                httpRequest.getRemoteAddr()
+                clientIpResolver.resolveClientIp(httpRequest)
         );
 
         return ResponseEntity.ok(
@@ -44,7 +46,7 @@ public class BookingOtpController {
     ) {
         otpService.verifyBookingOtp(
                 request,
-                servletRequest.getRemoteAddr()
+                clientIpResolver.resolveClientIp(servletRequest)
         );
 
         return ResponseEntity.ok(

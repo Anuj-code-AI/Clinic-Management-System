@@ -7,6 +7,7 @@ import com.clinic.dto.response.UserSummary;
 import com.clinic.payload.ApiResponse;
 import com.clinic.security.CustomUserDetails;
 import com.clinic.service.AdminService;
+import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 public class AdminUserController {
 
   private final AdminService adminService;
+  private final ClientIpResolver clientIpResolver;
 
   @PostMapping
   public ResponseEntity<ApiResponse<CreatedUser>> createUser(
@@ -89,7 +91,6 @@ public class AdminUserController {
   }
 
   private String getClientIp(HttpServletRequest request) {
-    // Use remote address unless a trusted reverse proxy is configured.
-    return request.getRemoteAddr();
+    return clientIpResolver.resolveClientIp(request);
   }
 }

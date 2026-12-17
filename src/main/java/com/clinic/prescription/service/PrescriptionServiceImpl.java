@@ -17,6 +17,7 @@ import com.clinic.repository.QueueEntryRepository;
 import com.clinic.repository.UserRepository;
 import com.clinic.security.CustomUserDetails;
 import com.clinic.service.AuditLogService;
+import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
     private final PrescriptionDeliveryOutboxRepository prescriptionDeliveryOutboxRepository;
+    private final ClientIpResolver clientIpResolver;
 
     @Override
     @Transactional
@@ -300,7 +302,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 action,
                 "PRESCRIPTION",
                 prescription.getId().toString(),
-                request != null ? request.getRemoteAddr() : null,
+                clientIpResolver.resolveClientIp(request),
                 details
         );
     }

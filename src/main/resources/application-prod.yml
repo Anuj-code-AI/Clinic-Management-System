@@ -4,3 +4,10 @@ server.error.include-message: never
 server.error.include-stacktrace: never
 logging.level.root: WARN
 logging.level.com.clinic: INFO
+
+# Production reverse-proxy requirement:
+# Forwarded headers remain untrusted by default (app.proxy.trust-forwarded-headers=false).
+# When deploying behind a reverse proxy (e.g., nginx, AWS ALB, Cloudflare), set:
+#   APP_TRUST_FORWARDED_HEADERS=true
+#   APP_TRUSTED_PROXIES=<comma-separated proxy IPs or CIDRs, e.g. 10.0.0.0/8,172.16.0.0/12>
+# and ensure the application port is not directly reachable from untrusted clients.

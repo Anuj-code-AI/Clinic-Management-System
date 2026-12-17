@@ -7,6 +7,7 @@ import com.clinic.exception.exceptions.ResourceNotFoundException;
 import com.clinic.model.entity.DoctorAvailability;
 import com.clinic.repository.DoctorAvailabilityRepository;
 import com.clinic.security.CustomUserDetails;
+import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
 
     private final DoctorAvailabilityRepository availabilityRepository;
     private final AuditLogService auditLogService;
+    private final ClientIpResolver clientIpResolver;
 
     @Override
     @Transactional
@@ -243,7 +245,7 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
     }
 
     private String getClientIp(HttpServletRequest request) {
-        return request != null ? request.getRemoteAddr() : null;
+        return clientIpResolver.resolveClientIp(request);
     }
 
     private DoctorAvailabilityResponse toResponse(DoctorAvailability availability) {

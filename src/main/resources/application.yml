@@ -19,6 +19,9 @@ spring:
     clean-disabled: true
 server:
   port: 8080
+  # Keep Spring forwarded-header rewriting disabled so ClientIpResolver enforces
+  # the explicit trusted-proxy boundary against the real TCP peer address.
+  forward-headers-strategy: none
 management:
   endpoints.web.exposure.include: health,info
   endpoint.health:
@@ -81,3 +84,7 @@ app:
     pdf:
       signing-secret: ${PRESCRIPTION_PDF_SIGNING_SECRET}
       token-validity-hours: 48
+
+  proxy:
+    trust-forwarded-headers: ${APP_TRUST_FORWARDED_HEADERS:false}
+    trusted-proxies: ${APP_TRUSTED_PROXIES:}

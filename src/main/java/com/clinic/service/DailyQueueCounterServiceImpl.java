@@ -4,6 +4,7 @@ import com.clinic.dto.response.DailyQueueCounterResponse;
 import com.clinic.model.entity.DailyQueueCounter;
 import com.clinic.repository.DailyQueueCounterRepository;
 import com.clinic.security.CustomUserDetails;
+import com.clinic.util.ClientIpResolver;
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ public class DailyQueueCounterServiceImpl
     private final DailyQueueCounterRepository counterRepository;
     private final AuditLogService auditLogService;
     private final EntityManager entityManager;
+    private final ClientIpResolver clientIpResolver;
 
     @Override
     @Transactional
@@ -88,6 +90,6 @@ public class DailyQueueCounterServiceImpl
     }
 
     private String getClientIp(HttpServletRequest request) {
-        return request != null ? request.getRemoteAddr() : null;
+        return clientIpResolver.resolveClientIp(request);
     }
 }

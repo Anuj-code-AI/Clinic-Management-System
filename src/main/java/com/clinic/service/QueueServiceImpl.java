@@ -8,6 +8,7 @@ import com.clinic.model.enums.QueueSource;
 import com.clinic.model.enums.QueueStatus;
 import com.clinic.repository.QueueEntryRepository;
 import com.clinic.security.CustomUserDetails;
+import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +37,7 @@ public class QueueServiceImpl implements QueueService {
     private final BookingProperties bookingProperties;
     private final QueueEntryRepository queueEntryRepository;
     private final AuditLogService auditLogService;
+    private final ClientIpResolver clientIpResolver;
 
     @Override
     public Page<QueueEntryResponse> getQueue(
@@ -258,7 +260,7 @@ public class QueueServiceImpl implements QueueService {
                 action,
                 "QUEUE_ENTRY",
                 entry.getId().toString(),
-                request != null ? request.getRemoteAddr() : null,
+                clientIpResolver.resolveClientIp(request),
                 details
         );
     }

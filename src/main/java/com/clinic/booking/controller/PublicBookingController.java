@@ -4,6 +4,7 @@ import com.clinic.booking.dto.request.BookingRequest;
 import com.clinic.booking.dto.response.BookingResponse;
 import com.clinic.booking.service.AppointmentBookingService;
 import com.clinic.payload.ApiResponse;
+import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 public class PublicBookingController {
 
     private final AppointmentBookingService bookingService;
+    private final ClientIpResolver clientIpResolver;
 
     @PostMapping
     public ResponseEntity<ApiResponse<BookingResponse>> bookAppointment(
@@ -26,7 +28,7 @@ public class PublicBookingController {
 
         BookingResponse response = bookingService.bookAppointment(
                 request,
-                httpRequest.getRemoteAddr()
+                clientIpResolver.resolveClientIp(httpRequest)
         );
 
         return ResponseEntity

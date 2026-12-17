@@ -8,6 +8,7 @@ import com.clinic.model.entity.QueueEntry;
 import com.clinic.repository.PatientRepository;
 import com.clinic.repository.QueueEntryRepository;
 import com.clinic.security.CustomUserDetails;
+import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class WalkInServiceImpl implements WalkInService {
     private final QueueEntryRepository queueEntryRepository;
     private final DailyQueueCounterService dailyQueueCounterService;
     private final AuditLogService auditLogService;
+    private final ClientIpResolver clientIpResolver;
 
 
     @Override
@@ -129,6 +131,6 @@ public class WalkInServiceImpl implements WalkInService {
     }
 
     private String getClientIp(HttpServletRequest request) {
-        return request != null ? request.getRemoteAddr() : null;
+        return clientIpResolver.resolveClientIp(request);
     }
 }

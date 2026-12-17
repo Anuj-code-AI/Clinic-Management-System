@@ -7,6 +7,7 @@ import com.clinic.payload.ApiResponse;
 import com.clinic.security.CustomUserDetails;
 import com.clinic.security.RefreshCookieFactory;
 import com.clinic.service.AuthService;
+import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class AuthController {
 
  private final AuthService authService;
  private final RefreshCookieFactory refreshCookieFactory;
+ private final ClientIpResolver clientIpResolver;
 
  @PostMapping("/login")
  public ResponseEntity<ApiResponse<AuthResponse>> login(
@@ -120,7 +122,6 @@ public class AuthController {
  }
 
  private String getClientIp(HttpServletRequest request) {
-  // Trust forwarded headers only when configured behind a trusted proxy.
-  return request.getRemoteAddr();
+  return clientIpResolver.resolveClientIp(request);
  }
 }

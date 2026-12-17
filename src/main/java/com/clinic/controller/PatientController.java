@@ -7,6 +7,7 @@ import com.clinic.dto.update.UpdatePatientRequest;
 import com.clinic.payload.ApiResponse;
 import com.clinic.security.CustomUserDetails;
 import com.clinic.service.PatientService;
+import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ import java.util.UUID;
 public class PatientController {
 
     private final PatientService patientService;
+    private final ClientIpResolver clientIpResolver;
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'STAFF')")
@@ -41,7 +43,7 @@ public class PatientController {
         PatientResponse response = patientService.createPatient(
                 request,
                 principal.getId(),
-                httpRequest.getRemoteAddr()
+                clientIpResolver.resolveClientIp(httpRequest)
         );
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -60,7 +62,7 @@ public class PatientController {
                 patientService.getPatient(
                         patientId,
                         principal.getId(),
-                        httpRequest.getRemoteAddr()
+                        clientIpResolver.resolveClientIp(httpRequest)
                 )
         ));
     }
@@ -82,7 +84,7 @@ public class PatientController {
                         active,
                         pageable,
                         principal.getId(),
-                        httpRequest.getRemoteAddr()
+                        clientIpResolver.resolveClientIp(httpRequest)
                 )
         ));
     }
@@ -101,7 +103,7 @@ public class PatientController {
                         patientId,
                         request,
                         principal.getId(),
-                        httpRequest.getRemoteAddr()
+                        clientIpResolver.resolveClientIp(httpRequest)
                 )
         ));
     }
@@ -116,7 +118,7 @@ public class PatientController {
         patientService.deactivatePatient(
                 patientId,
                 principal.getId(),
-                httpRequest.getRemoteAddr()
+                clientIpResolver.resolveClientIp(httpRequest)
         );
 
         return ResponseEntity.ok(
@@ -134,7 +136,7 @@ public class PatientController {
         patientService.activatePatient(
                 patientId,
                 principal.getId(),
-                httpRequest.getRemoteAddr()
+                clientIpResolver.resolveClientIp(httpRequest)
         );
 
         return ResponseEntity.ok(
