@@ -82,17 +82,15 @@ public class PatientServiceImpl implements PatientService {
             UUID actorId,
             String ipAddress
     ) {
-        String normalizedSearch =
-                search == null || search.isBlank()
-                        ? null
-                        : search.trim();
+        String searchPattern = (search == null || search.isBlank())
+                ? null
+                : "%" + search.trim().toLowerCase() + "%";
 
-        Page<Patient> patients =
-                patientRepository.searchPatients(
-                        normalizedSearch,
-                        active,
-                        pageable
-                );
+        Page<Patient> patients = patientRepository.searchPatients(
+                searchPattern,
+                active,
+                pageable
+        );
 
         auditLogService.recordSecurityEvent(
                 actorId, null,

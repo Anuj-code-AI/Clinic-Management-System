@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AyurCare Clinic — Doctor Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/portal.css" />
+</head>
+
+<body class="portal-body">
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a href="/" class="brand" aria-label="AyurCare Clinic Home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                        <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                    </svg>
+                </span>
+                <span class="brand-text">Ayur<span>Care</span></span>
+            </a>
+
+            <div class="portal-nav-right">
+                <span class="portal-role-badge">Doctor Portal</span>
+                <div id="nav-user-pill" class="user-pill" hidden>
+                    <span id="nav-user-avatar" class="user-avatar" aria-hidden="true">D</span>
+                    <div class="user-meta">
+                        <span id="nav-user-name" class="user-name">Doctor</span>
+                        <span id="nav-user-role" class="user-status">DOCTOR</span>
+                    </div>
+                    <button type="button" id="logout-btn" class="btn-logout">Logout</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="portal-main">
+        <div class="container">
+            <div id="auth-loading" class="auth-gate-wrap">
+                <div class="auth-card state-box">
+                    <p>Checking your session...</p>
+                </div>
+            </div>
+
+            <section id="auth-gate" class="auth-gate-wrap" hidden>
+                <div class="auth-card">
+                    <div class="auth-card-header">
+                        <span class="portal-role-badge">Doctor Access</span>
+                        <h1>Doctor Portal Sign In</h1>
+                        <p>Sign in with your doctor account to view today's queue, conduct consultations, and issue prescriptions.</p>
+                    </div>
+
+                    <div id="login-error" class="alert alert-error" role="alert" hidden></div>
+
+                    <form id="login-form" class="auth-form" novalidate>
+                        <div class="form-field">
+                            <label for="login-username">Username</label>
+                            <input type="text" id="login-username" name="username" autocomplete="username" required />
+                        </div>
+                        <div class="form-field">
+                            <label for="login-password">Password</label>
+                            <input type="password" id="login-password" name="password" autocomplete="current-password"
+                                required />
+                        </div>
+                        <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">
+                            Sign In to Doctor Portal
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <section id="portal-dashboard" hidden>
+                <div class="portal-header">
+                    <div>
+                        <h1>Clinical Workspace</h1>
+                        <p class="portal-subtitle">Manage consultations, prescriptions, patient records, and clinic availability.</p>
+                    </div>
+                    <div id="dashboard-alert" class="alert" role="status" hidden></div>
+                </div>
+
+                <nav class="portal-tabs" aria-label="Doctor Dashboard Sections">
+                    <button type="button" class="tab-btn active" data-tab="queue">Queue &amp; Consultations</button>
+                    <button type="button" class="tab-btn" data-tab="patients">Patients</button>
+                    <button type="button" class="tab-btn" data-tab="availability">Availability Schedule</button>
+                </nav>
+
+                <!-- Tab 1: Queue & Consultation -->
+                <div id="tab-queue" class="tab-panel">
+                    <div class="split-grid">
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h2>Consultation Queue</h2>
+                                <div class="table-actions">
+                                    <span id="queue-last-updated" class="slot-meta"></span>
+                                    <button type="button" id="queue-refresh-btn" class="btn btn-secondary btn-xs">Refresh</button>
+                                </div>
+                            </div>
+
+                            <div class="toolbar">
+                                <input type="date" id="queue-date" aria-label="Queue date" />
+                                <select id="queue-status-filter" aria-label="Filter by status">
+                                    <option value="">All Statuses</option>
+                                    <option value="RESERVED">RESERVED</option>
+                                    <option value="WAITING">WAITING</option>
+                                    <option value="IN_CONSULTATION">IN_CONSULTATION</option>
+                                    <option value="COMPLETED">COMPLETED</option>
+                                    <option value="SKIPPED">SKIPPED</option>
+                                    <option value="CANCELLED">CANCELLED</option>
+                                </select>
+                                <select id="queue-source-filter" aria-label="Filter by source">
+                                    <option value="">All Sources</option>
+                                    <option value="APPOINTMENT">APPOINTMENT</option>
+                                    <option value="WALK_IN">WALK_IN</option>
+                                </select>
+                                <input type="search" id="queue-search" placeholder="Search patient..." />
+                            </div>
+
+                            <div id="queue-state" class="state-box" hidden></div>
+                            <div id="queue-table-wrap" class="table-wrap" hidden>
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Patient</th>
+                                            <th>Source</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="queue-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Active Consultation & Prescription Workspace -->
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h3>Consultation &amp; Prescription</h3>
+                            </div>
+
+                            <div id="consult-empty" class="state-box">
+                                Select a queue entry (or start a consultation) to view patient details and manage their prescription.
+                            </div>
+
+                            <div id="consult-pane" hidden>
+                                <div id="consult-error" class="alert alert-error" hidden></div>
+
+                                <div class="kv-list" style="margin-bottom: 1rem;">
+                                    <div class="kv-row"><span>Patient</span><strong id="c-patient-name">—</strong></div>
+                                    <div class="kv-row"><span>Phone</span><strong id="c-patient-phone" class="mono">—</strong></div>
+                                    <div class="kv-row"><span>DOB / Gender</span><strong id="c-patient-meta">—</strong></div>
+                                    <div class="kv-row"><span>WhatsApp Rx Consent</span><span id="c-wa-consent-badge">—</span></div>
+                                </div>
+
+                                <div class="table-actions" style="margin-bottom: 1rem;">
+                                    <button type="button" id="c-grant-wa-btn" class="btn btn-secondary btn-xs">Record WA Consent (Grant)</button>
+                                    <button type="button" id="c-withdraw-wa-btn" class="btn btn-secondary btn-xs">Withdraw WA Consent</button>
+                                </div>
+
+                                <hr style="border: none; border-top: 1px solid var(--border); margin: 1rem 0;" />
+
+                                <!-- Create Draft Form -->
+                                <form id="rx-create-form" hidden novalidate>
+                                    <h4 style="margin-bottom: 0.6rem;">Create Prescription Draft</h4>
+                                    <div class="form-field">
+                                        <label for="rx-diagnosis">Diagnosis</label>
+                                        <textarea id="rx-diagnosis" rows="2" maxlength="10000" placeholder="Clinical diagnosis"></textarea>
+                                    </div>
+                                    <div class="form-field" style="margin-top: 0.65rem;">
+                                        <label for="rx-notes">Notes / Advice</label>
+                                        <textarea id="rx-notes" rows="2" maxlength="10000" placeholder="Dietary or lifestyle instructions"></textarea>
+                                    </div>
+                                    <div class="form-field" style="margin-top: 0.65rem;">
+                                        <label for="rx-followup">Follow-up Date</label>
+                                        <input type="date" id="rx-followup" />
+                                    </div>
+                                    <div style="margin-top: 0.85rem;">
+                                        <button type="submit" id="rx-create-btn" class="btn btn-primary btn-xs">Create Draft</button>
+                                    </div>
+                                </form>
+
+                                <!-- Existing Prescription -->
+                                <div id="rx-detail-pane" hidden>
+                                    <div class="panel-header" style="margin-bottom: 0.65rem;">
+                                        <h4>Prescription <span id="rx-status-pill" class="status-pill">DRAFT</span></h4>
+                                        <div class="table-actions">
+                                            <button type="button" id="rx-finalize-btn" class="btn btn-primary btn-xs" hidden>Finalize</button>
+                                            <button type="button" id="rx-void-btn" class="btn btn-danger btn-xs" hidden>Void</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="kv-list" style="margin-bottom: 0.9rem;">
+                                        <div class="kv-row"><span>Diagnosis</span><strong id="rx-view-diagnosis">—</strong></div>
+                                        <div class="kv-row"><span>Notes</span><strong id="rx-view-notes">—</strong></div>
+                                        <div class="kv-row"><span>Follow-up</span><strong id="rx-view-followup">—</strong></div>
+                                    </div>
+
+                                    <h5 style="margin-bottom: 0.5rem;">Medicines</h5>
+                                    <div id="rx-items-list" style="margin-bottom: 0.9rem;"></div>
+
+                                    <form id="rx-add-item-form" class="panel" style="background: var(--surface-tint); padding: 0.9rem;" hidden novalidate>
+                                        <h5 style="margin-bottom: 0.6rem;">Add Medicine Item</h5>
+                                        <div class="form-grid-2">
+                                            <div class="form-field">
+                                                <label for="rxi-name">Medicine Name *</label>
+                                                <input type="text" id="rxi-name" maxlength="150" required />
+                                            </div>
+                                            <div class="form-field">
+                                                <label for="rxi-dosage">Dosage *</label>
+                                                <input type="text" id="rxi-dosage" maxlength="100" placeholder="e.g., 1 tablet" required />
+                                            </div>
+                                            <div class="form-field">
+                                                <label for="rxi-frequency">Frequency *</label>
+                                                <input type="text" id="rxi-frequency" maxlength="100" placeholder="e.g., Twice daily" required />
+                                            </div>
+                                            <div class="form-field">
+                                                <label for="rxi-duration">Duration (Days)</label>
+                                                <input type="number" id="rxi-duration" min="1" placeholder="e.g., 5" />
+                                            </div>
+                                            <div class="form-field">
+                                                <label for="rxi-qty">Quantity *</label>
+                                                <input type="number" id="rxi-qty" min="1" value="1" required />
+                                            </div>
+                                            <div class="form-field">
+                                                <label for="rxi-instructions">Instructions</label>
+                                                <input type="text" id="rxi-instructions" maxlength="500" placeholder="e.g., After food" />
+                                            </div>
+                                        </div>
+                                        <div style="margin-top: 0.75rem;">
+                                            <button type="submit" id="rxi-add-btn" class="btn btn-primary btn-xs">Add Item</button>
+                                        </div>
+                                    </form>
+
+                                    <!-- WhatsApp Delivery -->
+                                    <div id="rx-delivery-pane" style="margin-top: 1rem;" hidden>
+                                        <div class="panel-header" style="margin-bottom: 0.5rem;">
+                                            <h5>WhatsApp Delivery</h5>
+                                            <div class="table-actions">
+                                                <button type="button" id="rx-send-wa-btn" class="btn btn-whatsapp btn-xs" hidden>Send via WhatsApp</button>
+                                                <button type="button" id="rx-refresh-delivery-btn" class="btn btn-secondary btn-xs">Refresh Status</button>
+                                            </div>
+                                        </div>
+                                        <div id="rx-delivery-consent-note" class="slot-meta" hidden></div>
+                                        <div id="rx-delivery-status" class="kv-list"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Patients -->
+                <div id="tab-patients" class="tab-panel" hidden>
+                    <div class="split-grid">
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h2>Patient Lookup</h2>
+                            </div>
+                            <div class="toolbar">
+                                <input type="search" id="patient-search-input" placeholder="Search name, phone, email..." />
+                                <button type="button" id="patient-search-btn" class="btn btn-secondary btn-xs">Search</button>
+                            </div>
+                            <div id="patients-state" class="state-box" hidden></div>
+                            <div id="patients-table-wrap" class="table-wrap" hidden>
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Phone</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="patients-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h3>Patient Record</h3>
+                            </div>
+                            <div id="patient-detail-empty" class="state-box">Select a patient to view details.</div>
+                            <div id="patient-detail-pane" class="kv-list" hidden></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Doctor Availability -->
+                <div id="tab-availability" class="tab-panel" hidden>
+                    <div class="split-grid">
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h2>Weekly Availability</h2>
+                                <button type="button" id="avail-refresh-btn" class="btn btn-secondary btn-xs">Refresh</button>
+                            </div>
+                            <div id="avail-state" class="state-box" hidden></div>
+                            <div id="avail-table-wrap" class="table-wrap" hidden>
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Day</th>
+                                            <th>Start</th>
+                                            <th>End</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="avail-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h3>Add Availability Window</h3>
+                            </div>
+                            <div id="avail-error" class="alert alert-error" hidden></div>
+                            <form id="avail-create-form" class="auth-form" novalidate>
+                                <div class="form-field">
+                                    <label for="av-day">Day of Week *</label>
+                                    <select id="av-day" required>
+                                        <option value="MONDAY">MONDAY</option>
+                                        <option value="TUESDAY">TUESDAY</option>
+                                        <option value="WEDNESDAY">WEDNESDAY</option>
+                                        <option value="THURSDAY">THURSDAY</option>
+                                        <option value="FRIDAY">FRIDAY</option>
+                                        <option value="SATURDAY">SATURDAY</option>
+                                        <option value="SUNDAY">SUNDAY</option>
+                                    </select>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-field">
+                                        <label for="av-start">Start Time *</label>
+                                        <input type="time" id="av-start" value="09:00" required />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="av-end">End Time *</label>
+                                        <input type="time" id="av-end" value="17:00" required />
+                                    </div>
+                                </div>
+                                <button type="submit" id="av-submit-btn" class="btn btn-primary btn-xs">Add Window</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Cancel Reason Modal -->
+    <div id="cancel-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title">
+            <h3 id="cancel-modal-title">Cancel Queue Entry</h3>
+            <div class="form-field" style="margin-top: 0.85rem;">
+                <label for="cancel-reason-input">Cancellation Reason *</label>
+                <input type="text" id="cancel-reason-input" maxlength="255" placeholder="Reason for cancellation" required />
+            </div>
+            <div id="cancel-modal-error" class="alert alert-error" style="margin-top: 0.75rem;" hidden></div>
+            <div class="modal-actions">
+                <button type="button" id="cancel-modal-close" class="btn btn-secondary btn-xs">Back</button>
+                <button type="button" id="cancel-modal-confirm" class="btn btn-danger btn-xs">Confirm Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api-client.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/doctor.js"></script>
+</body>
+
+</html>

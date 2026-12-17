@@ -602,18 +602,35 @@ textarea:focus {
 
 .otp-inputs {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 0.55rem;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0.4rem;
     margin-bottom: 0.5rem;
 }
 
 .otp-box {
-    height: 52px;
+    height: 48px;
     text-align: center;
     font-family: var(--font-display);
-    font-size: 1.35rem;
+    font-size: 1.2rem;
     font-weight: 700;
     padding: 0 !important;
+}
+
+.form-alert {
+    padding: 0.72rem 0.9rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.88rem;
+    margin-bottom: 0.85rem;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.slot-meta {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
 }
 
 .otp-footer {

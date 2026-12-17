@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AyurCare Clinic</title>
+    <title>AyurCare Clinic — Book Appointment</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -14,28 +14,10 @@
 </head>
 
 <body>
-    <!-- Simulated WhatsApp Incoming Message Toast (Demo Helper) -->
-    <div id="wa-toast" class="wa-toast" role="status" aria-live="polite" hidden>
-        <div class="wa-toast-header">
-            <div class="wa-toast-app">
-                <span class="wa-dot" aria-hidden="true"></span>
-                <strong>WhatsApp</strong>
-                <span class="wa-toast-time">now</span>
-            </div>
-            <button type="button" id="wa-toast-close" class="wa-toast-close"
-                aria-label="Dismiss notification">&times;</button>
-        </div>
-        <p class="wa-toast-sender">AyurCare Ayurved Clinic &check;</p>
-        <p class="wa-toast-body">
-            Your AyurCare login &amp; appointment verification OTP is
-            <strong id="wa-toast-code" class="wa-toast-code">000000</strong>. Valid for 5 minutes.
-        </p>
-    </div>
-
     <!-- Navigation -->
     <header class="navbar">
         <div class="container nav-inner">
-            <a href="#" class="brand" aria-label="AyurCare Ayurved Clinic Home">
+            <a href="/" class="brand" aria-label="AyurCare Ayurved Clinic Home">
                 <span class="brand-mark" aria-hidden="true">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -52,19 +34,9 @@
             </nav>
 
             <div class="nav-actions">
-                <!-- Logged-out state -->
-                <a href="#book-appointment" id="nav-login-btn" class="btn btn-outline btn-sm">
-                    Patient Login
+                <a href="#book-appointment" class="btn btn-outline btn-sm">
+                    Book Appointment
                 </a>
-                <!-- Logged-in state -->
-                <div id="nav-user-pill" class="user-pill" hidden>
-                    <span id="nav-user-avatar" class="user-avatar" aria-hidden="true">P</span>
-                    <div class="user-meta">
-                        <span id="nav-user-name" class="user-name">Patient</span>
-                        <span class="user-status">Verified via WhatsApp</span>
-                    </div>
-                    <button type="button" id="logout-btn" class="btn-logout" title="Log out">Logout</button>
-                </div>
             </div>
         </div>
     </header>
@@ -77,7 +49,7 @@
                 <div class="hero-content">
                     <div class="eyebrow">
                         <span class="eyebrow-pulse" aria-hidden="true"></span>
-                        Authentic Ayurveda &amp; Instant Slot Confirmation
+                        Authentic Ayurveda &amp; Live Slot Booking
                     </div>
                     <h1>
                         Ayurvedic care,<br />
@@ -85,7 +57,7 @@
                     </h1>
                     <p class="hero-subtitle">
                         Begin your natural healing journey without long clinic queues or forgotten passwords.
-                        Fill in your patient details and verify instantly via WhatsApp OTP.
+                        Choose an available consultation slot and verify your phone with an 8-digit OTP.
                     </p>
 
                     <ul class="trust-list">
@@ -98,9 +70,8 @@
                                 </svg>
                             </span>
                             <div>
-                                <strong>Passwordless WhatsApp Login</strong>
-                                <span>Receive your 6-digit OTP on WhatsApp and access your patient portal
-                                    immediately.</span>
+                                <strong>OTP-Verified Booking</strong>
+                                <span>Verify your phone number with an 8-digit code before confirming your visit.</span>
                             </div>
                         </li>
                         <li>
@@ -114,10 +85,8 @@
                                 </svg>
                             </span>
                             <div>
-                                <strong>Flexible Consultation Slots</strong>
-                                <span>Choose your preferred date and time window for Nadi Pariksha, Panchakarma, or
-                                    herbal
-                                    wellness.</span>
+                                <strong>Live Doctor Availability</strong>
+                                <span>Select from real-time consultation windows published by the clinic.</span>
                             </div>
                         </li>
                         <li>
@@ -129,28 +98,11 @@
                             </span>
                             <div>
                                 <strong>Private &amp; Confidential Care</strong>
-                                <span>Your contact details and health notes remain strictly confidential with our
+                                <span>Your contact details and health records remain strictly confidential with our
                                     Ayurved clinic.</span>
                             </div>
                         </li>
                     </ul>
-
-                    <div class="hero-stats" aria-label="Clinic highlights">
-                        <div class="stat-item">
-                            <span class="stat-value">15k+</span>
-                            <span class="stat-label">Patients Treated</span>
-                        </div>
-                        <div class="stat-divider" aria-hidden="true"></div>
-                        <div class="stat-item">
-                            <span class="stat-value">4.9/5</span>
-                            <span class="stat-label">Patient Rating</span>
-                        </div>
-                        <div class="stat-divider" aria-hidden="true"></div>
-                        <div class="stat-item">
-                            <span class="stat-value">&lt; 30s</span>
-                            <span class="stat-label">WhatsApp OTP Login</span>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- Right Interactive Card -->
@@ -160,27 +112,22 @@
                         <div id="step-form" class="card-panel">
                             <div class="card-header">
                                 <h2>Book Appointment</h2>
-                                <p>Enter patient details below to receive your WhatsApp login OTP.</p>
+                                <p>Enter patient details and pick an available slot to receive your verification OTP.</p>
                             </div>
+
+                            <div id="booking-form-error" class="form-alert" role="alert" hidden></div>
 
                             <form id="appointment-form" novalidate>
                                 <div class="form-grid">
                                     <div class="form-group full-width">
                                         <label for="fullName">Patient Full Name <span class="req">*</span></label>
-                                        <input type="text" id="fullName" name="fullName"
+                                        <input type="text" id="fullName" name="fullName" maxlength="150"
                                             placeholder="e.g., Aarav Sharma" autocomplete="name" required />
                                         <span class="field-error" id="err-fullName"></span>
                                     </div>
 
-                                    <div class="form-group">
-                                        <label for="email">Email Address <span class="req">*</span></label>
-                                        <input type="email" id="email" name="email" placeholder="name@example.com"
-                                            autocomplete="email" required />
-                                        <span class="field-error" id="err-email"></span>
-                                    </div>
-
-                                    <div class="form-group">
-                                        <label for="phone">WhatsApp Phone <span class="req">*</span></label>
+                                    <div class="form-group full-width">
+                                        <label for="phone">Phone Number (WhatsApp / SMS) <span class="req">*</span></label>
                                         <div class="phone-input-group">
                                             <select id="countryCode" name="countryCode" aria-label="Country code">
                                                 <option value="+91">+91 (IN)</option>
@@ -197,40 +144,28 @@
                                     </div>
 
                                     <div class="form-group">
-                                        <label for="age">Patient Age <span class="req">*</span></label>
-                                        <input type="number" id="age" name="age" placeholder="e.g., 28" min="0"
-                                            max="120" required />
-                                        <span class="field-error" id="err-age"></span>
+                                        <label for="email">Email Address</label>
+                                        <input type="email" id="email" name="email" maxlength="150"
+                                            placeholder="name@example.com" autocomplete="email" />
+                                        <span class="field-error" id="err-email"></span>
                                     </div>
 
                                     <div class="form-group">
-                                        <label for="gender">Gender <span class="req">*</span></label>
-                                        <select id="gender" name="gender" required>
-                                            <option value="">Select gender</option>
-                                            <option value="Female">Female</option>
-                                            <option value="Male">Male</option>
-                                            <option value="Non-binary">Non-binary</option>
-                                            <option value="Prefer not to say">Prefer not to say</option>
-                                        </select>
-                                        <span class="field-error" id="err-gender"></span>
+                                        <label for="dateOfBirth">Date of Birth</label>
+                                        <input type="date" id="dateOfBirth" name="dateOfBirth" />
+                                        <span class="field-error" id="err-dateOfBirth"></span>
                                     </div>
 
                                     <div class="form-group full-width">
-                                        <label for="department">Ayurvedic Consultation <span
-                                                class="req">*</span></label>
-                                        <select id="department" name="department" required>
-                                            <option value="">Choose consultation type</option>
-                                            <option value="Prakriti &amp; Nadi Pariksha">Prakriti &amp; Nadi Pariksha
-                                                (Pulse Diagnosis)
-                                            </option>
-                                            <option value="Panchakarma Therapy">Panchakarma Detox &amp; Therapy</option>
-                                            <option value="Digestive &amp; Lifestyle Care">Digestive, Joint &amp;
-                                                Lifestyle Care</option>
-                                            <option value="Skin &amp; Hair Ayurveda">Skin &amp; Hair Herbal Care
-                                            </option>
-                                            <option value="Follow-up Consultation">Follow-up Consultation</option>
+                                        <label for="gender">Gender</label>
+                                        <select id="gender" name="gender">
+                                            <option value="">Prefer not to specify</option>
+                                            <option value="FEMALE">Female</option>
+                                            <option value="MALE">Male</option>
+                                            <option value="OTHER">Other</option>
+                                            <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
                                         </select>
-                                        <span class="field-error" id="err-department"></span>
+                                        <span class="field-error" id="err-gender"></span>
                                     </div>
 
                                     <div class="form-group">
@@ -240,71 +175,48 @@
                                     </div>
 
                                     <div class="form-group">
-                                        <label for="timeSlot">Time Slot <span class="req">*</span></label>
-                                        <select id="timeSlot" name="timeSlot" required>
-                                            <option value="">Select time</option>
-                                            <option value="09:30 AM">09:30 AM – 10:00 AM</option>
-                                            <option value="11:00 AM">11:00 AM – 11:30 AM</option>
-                                            <option value="02:00 PM">02:00 PM – 02:30 PM</option>
-                                            <option value="04:30 PM">04:30 PM – 05:00 PM</option>
-                                            <option value="06:30 PM">06:30 PM – 07:00 PM</option>
+                                        <label for="timeSlot">Available Time Slot <span class="req">*</span></label>
+                                        <select id="timeSlot" name="timeSlot" required disabled>
+                                            <option value="">Select a date first</option>
                                         </select>
+                                        <span class="slot-meta" id="slot-meta-text"></span>
                                         <span class="field-error" id="err-timeSlot"></span>
                                     </div>
 
                                     <div class="form-group full-width">
-                                        <label for="symptoms">Health Concern / Symptoms</label>
-                                        <textarea id="symptoms" name="symptoms" rows="2"
-                                            placeholder="Briefly describe your health concerns, lifestyle goals, or ongoing remedies..."></textarea>
+                                        <label for="address">Address</label>
+                                        <textarea id="address" name="address" rows="2" maxlength="500"
+                                            placeholder="Optional residential address"></textarea>
+                                        <span class="field-error" id="err-address"></span>
                                     </div>
                                 </div>
 
-                                <label class="consent-row">
-                                    <input type="checkbox" id="waConsent" checked required />
-                                    <span>Send my 6-digit login OTP &amp; appointment confirmation on WhatsApp.</span>
-                                </label>
-                                <span class="field-error" id="err-waConsent"></span>
-
                                 <button type="submit" id="get-otp-btn" class="btn btn-whatsapp btn-block">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"
-                                        aria-hidden="true">
-                                        <path
-                                            d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.313-5-4.375-5.156-4.578-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406 0 .578.016.188.016.438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.156.328-.313.5-.156.172-.328.391-.469.516-.156.156-.313.328-.141.625.172.297.781 1.281 1.672 2.078 1.156 1.031 2.125 1.344 2.422 1.5.297.156.469.125.641-.078.172-.203.75-.875.953-1.172.203-.297.406-.25.672-.156.266.094 1.719.813 2.016.953.297.156.484.219.563.344.078.125.078.734-.172 1.438z" />
-                                    </svg>
-                                    <span class="btn-label">Get OTP on WhatsApp</span>
+                                    <span class="btn-label">Send Verification OTP</span>
                                 </button>
                             </form>
                         </div>
 
-                        <!-- Step 2: WhatsApp OTP Verification -->
+                        <!-- Step 2: OTP Verification -->
                         <div id="step-otp" class="card-panel" hidden>
                             <button type="button" id="back-to-form-btn" class="back-link">
-                                &larr; Edit patient details
+                                &larr; Edit patient details or slot
                             </button>
 
                             <div class="otp-hero">
-                                <div class="otp-wa-badge" aria-hidden="true">
-                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
-                                        <path
-                                            d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.313-5-4.375-5.156-4.578-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406 0 .578.016.188.016.438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.156.328-.313.5-.156.172-.328.391-.469.516-.156.156-.313.328-.141.625.172.297.781 1.281 1.672 2.078 1.156 1.031 2.125 1.344 2.422 1.5.297.156.469.125.641-.078.172-.203.75-.875.953-1.172.203-.297.406-.25.672-.156.266.094 1.719.813 2.016.953.297.156.484.219.563.344.078.125.078.734-.172 1.438z" />
-                                    </svg>
-                                </div>
                                 <div class="card-badge">Step 2 of 2</div>
-                                <h2>Verify WhatsApp OTP</h2>
+                                <h2>Verify 8-Digit OTP</h2>
                                 <p>
-                                    We sent a 6-digit login code to your WhatsApp at
+                                    Enter the 8-digit verification code sent to
                                     <strong id="masked-phone">+91 ******3210</strong>.
                                 </p>
+                                <p class="slot-meta" id="otp-expiry-text"></p>
                             </div>
 
-                            <div class="demo-otp-hint">
-                                <span>Demo Preview: Your WhatsApp OTP is <strong
-                                        id="demo-otp-inline">------</strong></span>
-                                <button type="button" id="autofill-otp-btn" class="autofill-btn">Auto-fill</button>
-                            </div>
+                            <div id="otp-form-error" class="form-alert" role="alert" hidden></div>
 
                             <form id="otp-form" novalidate>
-                                <div class="otp-inputs" role="group" aria-label="6-digit verification code">
+                                <div class="otp-inputs" role="group" aria-label="8-digit verification code">
                                     <input type="text" inputmode="numeric" maxlength="1" class="otp-box"
                                         aria-label="Digit 1" autocomplete="one-time-code" />
                                     <input type="text" inputmode="numeric" maxlength="1" class="otp-box"
@@ -317,23 +229,27 @@
                                         aria-label="Digit 5" />
                                     <input type="text" inputmode="numeric" maxlength="1" class="otp-box"
                                         aria-label="Digit 6" />
+                                    <input type="text" inputmode="numeric" maxlength="1" class="otp-box"
+                                        aria-label="Digit 7" />
+                                    <input type="text" inputmode="numeric" maxlength="1" class="otp-box"
+                                        aria-label="Digit 8" />
                                 </div>
                                 <p class="field-error text-center" id="err-otp"></p>
 
                                 <button type="submit" id="verify-otp-btn" class="btn btn-primary btn-block">
-                                    Verify OTP &amp; Login
+                                    Verify OTP &amp; Confirm Booking
                                 </button>
                             </form>
 
                             <div class="otp-footer">
                                 <span id="otp-timer-text">Resend code in <strong id="otp-countdown">30s</strong></span>
                                 <button type="button" id="resend-otp-btn" class="resend-btn" disabled>
-                                    Resend on WhatsApp
+                                    Resend OTP
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Step 3: Logged-In Patient Dashboard / Confirmed Appointment -->
+                        <!-- Step 3: Confirmed Appointment -->
                         <div id="step-success" class="card-panel" hidden>
                             <div class="success-banner">
                                 <div class="success-check" aria-hidden="true">
@@ -342,11 +258,11 @@
                                         <polyline points="20 6 9 17 4 12" />
                                     </svg>
                                 </div>
-                                <span class="portal-tag">Logged in to Patient Portal</span>
+                                <span class="portal-tag" id="conf-status-tag">Appointment Booked</span>
                                 <h2>Appointment Confirmed!</h2>
                                 <p>
-                                    Welcome, <strong id="conf-greeting-name">Patient</strong>. Your booking ID is
-                                    <strong id="conf-booking-id" class="mono-id">AC-0000</strong>.
+                                    Your booking reference is
+                                    <strong id="conf-booking-ref" class="mono-id">—</strong>.
                                 </p>
                             </div>
 
@@ -356,33 +272,26 @@
                                     <strong id="conf-patient">—</strong>
                                 </div>
                                 <div class="summary-row">
-                                    <span>Consultation</span>
-                                    <strong id="conf-department">—</strong>
-                                </div>
-                                <div class="summary-row">
                                     <span>Date &amp; Time</span>
                                     <strong id="conf-datetime">—</strong>
                                 </div>
                                 <div class="summary-row">
-                                    <span>WhatsApp Verified</span>
-                                    <strong id="conf-phone">—</strong>
+                                    <span>Appointment Status</span>
+                                    <strong id="conf-appt-status">—</strong>
+                                </div>
+                                <div class="summary-row" id="conf-queue-row">
+                                    <span>Queue Number</span>
+                                    <strong id="conf-queue">—</strong>
                                 </div>
                                 <div class="summary-row">
-                                    <span>Email</span>
-                                    <strong id="conf-email">—</strong>
+                                    <span>Phone</span>
+                                    <strong id="conf-phone">—</strong>
                                 </div>
                             </div>
-
-                            <p class="wa-sent-note">
-                                A copy of your appointment pass and clinic directions has been sent to your WhatsApp.
-                            </p>
 
                             <div class="success-actions">
                                 <button type="button" id="book-another-btn" class="btn btn-primary">
                                     Book Another Visit
-                                </button>
-                                <button type="button" id="logout-card-btn" class="btn btn-outline">
-                                    Log Out
                                 </button>
                             </div>
                         </div>
@@ -391,30 +300,30 @@
             </div>
         </section>
 
-        <!-- How WhatsApp OTP Login Works -->
+        <!-- How Booking Works -->
         <section id="how-it-works" class="section section-tinted">
             <div class="container">
                 <div class="section-heading">
                     <span class="section-tag">Simple 3-Step Flow</span>
-                    <h2>How WhatsApp OTP Login Works</h2>
-                    <p>No lengthy registration forms or passwords to remember.</p>
+                    <h2>How Online Booking Works</h2>
+                    <p>Check live clinic slots and confirm your visit in under a minute.</p>
                 </div>
 
                 <div class="steps-grid">
                     <article class="step-item">
                         <div class="step-num">01</div>
-                        <h3>Fill Patient Details</h3>
-                        <p>Enter your name, email, WhatsApp number, age, consultation type, and preferred slot.</p>
+                        <h3>Select Date &amp; Slot</h3>
+                        <p>Enter your details and choose an open consultation window from live clinic availability.</p>
                     </article>
                     <article class="step-item">
                         <div class="step-num">02</div>
-                        <h3>Get OTP on WhatsApp</h3>
-                        <p>Tap <strong>Get OTP on WhatsApp</strong> to receive an instant 6-digit verification code.</p>
+                        <h3>Verify 8-Digit OTP</h3>
+                        <p>Confirm your phone number using the 8-digit verification code sent to you.</p>
                     </article>
                     <article class="step-item">
                         <div class="step-num">03</div>
-                        <h3>Verify &amp; Log In</h3>
-                        <p>Enter the OTP to log into your AyurCare portal and view your confirmed appointment.</p>
+                        <h3>Receive Booking Reference</h3>
+                        <p>Get your confirmed booking reference and queue status directly from the clinic system.</p>
                     </article>
                 </div>
             </div>
@@ -425,15 +334,14 @@
         <div class="container footer-inner">
             <div class="footer-brand">
                 <strong>AyurCare Ayurved Clinic</strong>
-                <span>Mon–Sat: 8:30 AM – 8:00 PM &middot; Authentic Ayurveda &amp; Panchakarma</span>
+                <span>Authentic Ayurveda &amp; Panchakarma · <a href="/doctor">Doctor Portal</a> · <a href="/staff">Staff Portal</a> · <a href="/admin">Admin Portal</a></span>
             </div>
-            <p class="footer-copy">&copy; <span id="current-year">2026</span> AyurCare Ayurved Clinic. All rights
-                reserved.
-            </p>
+            <p class="footer-copy">&copy; <span id="current-year">2026</span> AyurCare Ayurved Clinic. All rights reserved.</p>
         </div>
     </footer>
 
-    <script src="/js/script.js"></script>
+    <script src="/js/api-client.js"></script>
+    <script src="/js/landing.js"></script>
 </body>
 
 </html>

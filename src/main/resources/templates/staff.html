@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AyurCare Clinic — Staff Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/portal.css" />
+</head>
+
+<body class="portal-body">
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a href="/" class="brand" aria-label="AyurCare Clinic Home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                        <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                    </svg>
+                </span>
+                <span class="brand-text">Ayur<span>Care</span></span>
+            </a>
+
+            <div class="portal-nav-right">
+                <span class="portal-role-badge">Staff Portal</span>
+                <div id="nav-user-pill" class="user-pill" hidden>
+                    <span id="nav-user-avatar" class="user-avatar" aria-hidden="true">S</span>
+                    <div class="user-meta">
+                        <span id="nav-user-name" class="user-name">Staff</span>
+                        <span id="nav-user-role" class="user-status">STAFF</span>
+                    </div>
+                    <button type="button" id="logout-btn" class="btn-logout">Logout</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="portal-main">
+        <div class="container">
+            <!-- Session Check State -->
+            <div id="auth-loading" class="auth-gate-wrap">
+                <div class="auth-card state-box">
+                    <p>Checking your session...</p>
+                </div>
+            </div>
+
+            <!-- Login Gate -->
+            <section id="auth-gate" class="auth-gate-wrap" hidden>
+                <div class="auth-card">
+                    <div class="auth-card-header">
+                        <span class="portal-role-badge">Staff Access</span>
+                        <h1>Staff Portal Sign In</h1>
+                        <p>Sign in with your clinic staff credentials to manage queue check-ins, walk-ins, and patients.</p>
+                    </div>
+
+                    <div id="login-error" class="alert alert-error" role="alert" hidden></div>
+
+                    <form id="login-form" class="auth-form" novalidate>
+                        <div class="form-field">
+                            <label for="login-username">Username</label>
+                            <input type="text" id="login-username" name="username" autocomplete="username" required />
+                        </div>
+                        <div class="form-field">
+                            <label for="login-password">Password</label>
+                            <input type="password" id="login-password" name="password" autocomplete="current-password"
+                                required />
+                        </div>
+                        <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">
+                            Sign In to Staff Portal
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Staff Dashboard (hidden until verified) -->
+            <section id="portal-dashboard" hidden>
+                <div class="portal-header">
+                    <div>
+                        <h1>Front Desk &amp; Queue Operations</h1>
+                        <p class="portal-subtitle">Manage today's patient queue, walk-in registrations, patient records, and consents.</p>
+                    </div>
+                    <div id="dashboard-alert" class="alert" role="status" hidden></div>
+                </div>
+
+                <nav class="portal-tabs" aria-label="Staff Dashboard Sections">
+                    <button type="button" class="tab-btn active" data-tab="queue">Today's Queue</button>
+                    <button type="button" class="tab-btn" data-tab="walkin">Walk-In Registration</button>
+                    <button type="button" class="tab-btn" data-tab="patients">Patients &amp; Consents</button>
+                </nav>
+
+                <!-- Tab 1: Queue -->
+                <div id="tab-queue" class="tab-panel">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2>Clinic Queue</h2>
+                            <div class="table-actions">
+                                <span id="queue-last-updated" class="slot-meta"></span>
+                                <button type="button" id="queue-refresh-btn" class="btn btn-secondary btn-xs">Refresh</button>
+                            </div>
+                        </div>
+
+                        <div class="toolbar">
+                            <input type="date" id="queue-date" aria-label="Queue date" />
+                            <select id="queue-status-filter" aria-label="Filter by status">
+                                <option value="">All Statuses</option>
+                                <option value="RESERVED">RESERVED</option>
+                                <option value="WAITING">WAITING</option>
+                                <option value="IN_CONSULTATION">IN_CONSULTATION</option>
+                                <option value="COMPLETED">COMPLETED</option>
+                                <option value="SKIPPED">SKIPPED</option>
+                                <option value="CANCELLED">CANCELLED</option>
+                                <option value="EXPIRED">EXPIRED</option>
+                            </select>
+                            <select id="queue-source-filter" aria-label="Filter by source">
+                                <option value="">All Sources</option>
+                                <option value="APPOINTMENT">APPOINTMENT</option>
+                                <option value="WALK_IN">WALK_IN</option>
+                            </select>
+                            <input type="search" id="queue-search" placeholder="Search patient name or phone..." />
+                        </div>
+
+                        <div id="queue-state" class="state-box" hidden></div>
+                        <div id="queue-table-wrap" class="table-wrap" hidden>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Queue #</th>
+                                        <th>Patient</th>
+                                        <th>Phone</th>
+                                        <th>Source</th>
+                                        <th>Status</th>
+                                        <th>Checked In</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="queue-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Walk-In Registration -->
+                <div id="tab-walkin" class="tab-panel" hidden>
+                    <div class="split-grid">
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h2>Register Walk-In</h2>
+                                <div class="table-actions">
+                                    <button type="button" id="walkin-mode-existing" class="btn btn-primary btn-xs">Existing Patient</button>
+                                    <button type="button" id="walkin-mode-new" class="btn btn-secondary btn-xs">New Patient</button>
+                                </div>
+                            </div>
+
+                            <div id="walkin-error" class="alert alert-error" role="alert" hidden></div>
+
+                            <!-- Existing Patient Walk-In -->
+                            <div id="walkin-existing-pane">
+                                <div class="toolbar">
+                                    <input type="search" id="walkin-patient-search" placeholder="Search patient by name or phone..." />
+                                    <button type="button" id="walkin-search-btn" class="btn btn-secondary btn-xs">Search</button>
+                                </div>
+                                <div id="walkin-search-results" class="state-box">Search for an existing patient to register as walk-in.</div>
+                            </div>
+
+                            <!-- New Patient Walk-In -->
+                            <form id="walkin-new-form" hidden novalidate>
+                                <div class="form-grid-2">
+                                    <div class="form-field">
+                                        <label for="wi-fullName">Full Name *</label>
+                                        <input type="text" id="wi-fullName" maxlength="150" required />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="wi-phone">Phone (E.164, e.g. +919876543210) *</label>
+                                        <input type="tel" id="wi-phone" maxlength="20" placeholder="+919876543210" required />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="wi-email">Email</label>
+                                        <input type="email" id="wi-email" maxlength="150" />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="wi-dob">Date of Birth</label>
+                                        <input type="date" id="wi-dob" />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="wi-gender">Gender</label>
+                                        <select id="wi-gender">
+                                            <option value="">Select gender</option>
+                                            <option value="FEMALE">Female</option>
+                                            <option value="MALE">Male</option>
+                                            <option value="OTHER">Other</option>
+                                            <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="wi-address">Address</label>
+                                        <input type="text" id="wi-address" maxlength="500" />
+                                    </div>
+                                </div>
+                                <div style="margin-top: 1rem;">
+                                    <button type="submit" id="walkin-new-submit" class="btn btn-primary">Register New Walk-In</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h3>Walk-In Confirmation</h3>
+                            </div>
+                            <div id="walkin-result-empty" class="state-box">
+                                Submit a walk-in registration to view the assigned queue number.
+                            </div>
+                            <div id="walkin-result-card" class="kv-list" hidden>
+                                <div class="kv-row"><span>Patient</span><strong id="wi-res-name">—</strong></div>
+                                <div class="kv-row"><span>Queue Number</span><strong id="wi-res-number">—</strong></div>
+                                <div class="kv-row"><span>Queue Date</span><strong id="wi-res-date">—</strong></div>
+                                <div class="kv-row"><span>Status</span><strong id="wi-res-status">—</strong></div>
+                                <div class="kv-row"><span>Source</span><strong id="wi-res-source">—</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Patients & Consents -->
+                <div id="tab-patients" class="tab-panel" hidden>
+                    <div class="split-grid">
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h2>Patients</h2>
+                                <button type="button" id="patient-new-toggle" class="btn btn-primary btn-xs">+ New Patient</button>
+                            </div>
+
+                            <div class="toolbar">
+                                <input type="search" id="patient-search-input" placeholder="Search name, phone, email..." />
+                                <button type="button" id="patient-search-btn" class="btn btn-secondary btn-xs">Search</button>
+                            </div>
+
+                            <form id="patient-create-form" class="panel" style="margin-bottom: 1rem; background: var(--surface-tint);" hidden novalidate>
+                                <h3 style="margin-bottom: 0.75rem;">Create Patient</h3>
+                                <div id="patient-create-error" class="alert alert-error" hidden></div>
+                                <div class="form-grid-2">
+                                    <div class="form-field">
+                                        <label for="pc-fullName">Full Name *</label>
+                                        <input type="text" id="pc-fullName" maxlength="150" required />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="pc-phone">Phone (E.164) *</label>
+                                        <input type="tel" id="pc-phone" maxlength="20" placeholder="+919876543210" required />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="pc-email">Email</label>
+                                        <input type="email" id="pc-email" maxlength="150" />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="pc-dob">Date of Birth</label>
+                                        <input type="date" id="pc-dob" />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="pc-gender">Gender</label>
+                                        <select id="pc-gender">
+                                            <option value="">Select</option>
+                                            <option value="FEMALE">Female</option>
+                                            <option value="MALE">Male</option>
+                                            <option value="OTHER">Other</option>
+                                            <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="pc-address">Address</label>
+                                        <input type="text" id="pc-address" maxlength="500" />
+                                    </div>
+                                </div>
+                                <div class="table-actions" style="margin-top: 0.85rem;">
+                                    <button type="submit" id="pc-submit-btn" class="btn btn-primary btn-xs">Create Patient</button>
+                                    <button type="button" id="pc-cancel-btn" class="btn btn-secondary btn-xs">Cancel</button>
+                                </div>
+                            </form>
+
+                            <div id="patients-state" class="state-box" hidden></div>
+                            <div id="patients-table-wrap" class="table-wrap" hidden>
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Phone</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="patients-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h3>Patient Details &amp; Consents</h3>
+                            </div>
+                            <div id="patient-detail-empty" class="state-box">
+                                Select a patient from the list to view or update details and manage consents.
+                            </div>
+                            <div id="patient-detail-pane" hidden>
+                                <div id="patient-detail-error" class="alert alert-error" hidden></div>
+                                <form id="patient-update-form" novalidate>
+                                    <div class="form-grid-2">
+                                        <div class="form-field">
+                                            <label for="pd-fullName">Full Name *</label>
+                                            <input type="text" id="pd-fullName" maxlength="150" required />
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="pd-phone">Phone *</label>
+                                            <input type="tel" id="pd-phone" maxlength="20" required />
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="pd-email">Email</label>
+                                            <input type="email" id="pd-email" maxlength="150" />
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="pd-dob">Date of Birth</label>
+                                            <input type="date" id="pd-dob" />
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="pd-gender">Gender</label>
+                                            <select id="pd-gender">
+                                                <option value="">Unspecified</option>
+                                                <option value="FEMALE">Female</option>
+                                                <option value="MALE">Male</option>
+                                                <option value="OTHER">Other</option>
+                                                <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="pd-address">Address</label>
+                                            <input type="text" id="pd-address" maxlength="500" />
+                                        </div>
+                                    </div>
+                                    <div style="margin-top: 0.85rem;">
+                                        <button type="submit" id="pd-save-btn" class="btn btn-primary btn-xs">Save Patient Updates</button>
+                                    </div>
+                                </form>
+
+                                <hr style="border: none; border-top: 1px solid var(--border); margin: 1.25rem 0;" />
+
+                                <div>
+                                    <h4 style="margin-bottom: 0.5rem;">Current Consents</h4>
+                                    <p class="slot-meta" style="margin-bottom: 0.75rem;">Only record consent when the patient has explicitly agreed or withdrawn.</p>
+                                    <div id="consent-current-list" class="kv-list"></div>
+
+                                    <h4 style="margin: 1rem 0 0.5rem;">Consent History</h4>
+                                    <div id="consent-history-list" class="state-box" style="padding: 0.75rem;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Cancel Reason Modal -->
+    <div id="cancel-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title">
+            <h3 id="cancel-modal-title">Cancel Queue Entry</h3>
+            <p class="portal-subtitle" style="margin-top: 0.35rem;">Please provide a reason for cancelling this queue entry.</p>
+            <div class="form-field" style="margin-top: 0.85rem;">
+                <label for="cancel-reason-input">Cancellation Reason *</label>
+                <input type="text" id="cancel-reason-input" maxlength="255" placeholder="e.g., Patient requested cancellation" required />
+            </div>
+            <div id="cancel-modal-error" class="alert alert-error" style="margin-top: 0.75rem;" hidden></div>
+            <div class="modal-actions">
+                <button type="button" id="cancel-modal-close" class="btn btn-secondary btn-xs">Back</button>
+                <button type="button" id="cancel-modal-confirm" class="btn btn-danger btn-xs">Confirm Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api-client.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/staff.js"></script>
+</body>
+
+</html>

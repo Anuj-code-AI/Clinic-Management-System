@@ -14,13 +14,13 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
 
     @Query("""
         SELECT p FROM Patient p
-        WHERE (:search IS NULL OR
-               LOWER(p.fullName) LIKE LOWER(CONCAT('%', :search, '%')) OR
-               p.phone LIKE CONCAT('%', :search, '%'))
-        AND (:active IS NULL OR p.active = :active)
+        WHERE (:searchPattern IS NULL
+               OR LOWER(p.fullName) LIKE :searchPattern
+               OR p.phone LIKE :searchPattern)
+          AND (:active IS NULL OR p.active = :active)
         """)
     Page<Patient> searchPatients(
-            @Param("search") String search,
+            @Param("searchPattern") String searchPattern,
             @Param("active") Boolean active,
             Pageable pageable
     );

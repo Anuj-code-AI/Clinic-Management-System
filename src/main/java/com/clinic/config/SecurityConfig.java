@@ -36,8 +36,7 @@ public class SecurityConfig {
     private static final String[] DOCS = {
             "/swagger-ui/**",
             "/swagger-ui.html",
-            "/v3/api-docs/**",
-            "/","/index","/landing-page","/favicon.ico"
+            "/v3/api-docs/**"
     };
 
     private final JwtFilter jwtFilter;
@@ -94,6 +93,19 @@ public class SecurityConfig {
 
                     auth.requestMatchers(
                             "/api/v1/webhooks/twilio/**"
+                    ).permitAll();
+
+                    auth.requestMatchers(
+                            HttpMethod.GET,
+                            "/",
+                            "/index",
+                            "/landing-page",
+                            "/doctor",
+                            "/staff",
+                            "/admin",
+                            "/favicon.ico",
+                            "/css/**",
+                            "/js/**"
                     ).permitAll();
 
                     auth.requestMatchers("/api/**").authenticated();
