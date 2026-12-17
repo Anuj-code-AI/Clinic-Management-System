@@ -7,7 +7,7 @@ Specification used: [docs/frontend.md](frontend.md) (`frontend-updated.md` was n
 | Slice | Status | Notes |
 |---|---|---|
 | 1. Existing frontend inspection | DONE | Inspected `landing-page.html`, `style.css`, `script.js`, `PageController.java`, `SecurityConfig.java`, `WebConfig.java`, `pom.xml`. |
-| 2. Shared API client & authentication | DONE | Implemented `api-client.js` (in-memory token, concurrent 401 refresh deduplication, `Asia/Kolkata` formatting) and `auth.js` (`login`, `logout`, `initPortalAuth`, role verification). |
+| 2. Shared API client & authentication | DONE | Implemented `core/time.js` (`window.ClinicTime` centralized clinic timezone/date/time utility), `api-client.js` (in-memory token, concurrent 401 refresh deduplication, delegating time helpers), and `auth.js` (`login`, `logout`, `initPortalAuth`, role verification). |
 | 3. Page routes & role guards | DONE | Updated `PageController.java` (`/`, `/doctor`, `/staff`, `/admin`) and `SecurityConfig.java` (removed public page routes from `DOCS` deny list, permitted GET page routes and `/css/**`, `/js/**`). |
 | 4. Public booking & OTP (`/`) | DONE | Integrated `GET /api/v1/booking/availability`, `POST /api/v1/booking/otp/send`, `POST /api/v1/booking/otp/verify` (8 digits), and `POST /api/v1/booking`. Removed simulated OTP, fake toast, and localStorage session. |
 | 5. Staff dashboard (`/staff`) | DONE | Implemented login gate (`STAFF`), queue polling & actions (`check-in`, `skip`, `cancel`), walk-in registration (existing & new patient), patient search/create/update, and consent recording/history. |

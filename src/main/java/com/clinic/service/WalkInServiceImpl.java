@@ -13,7 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.clinic.booking.config.BookingProperties;
+import com.clinic.common.time.TimeProvider;
 
 import java.time.LocalDate;
 import java.util.Objects;
@@ -23,7 +23,7 @@ import java.util.Objects;
 @Transactional(readOnly = true)
 public class WalkInServiceImpl implements WalkInService {
 
-    private final BookingProperties bookingProperties;
+    private final TimeProvider timeProvider;
     private final PatientRepository patientRepository;
     private final QueueEntryRepository queueEntryRepository;
     private final DailyQueueCounterService dailyQueueCounterService;
@@ -46,7 +46,7 @@ public class WalkInServiceImpl implements WalkInService {
         Patient patient = resolvePatient(request);
 
         // 2. Get clinic's current date.
-        LocalDate queueDate = LocalDate.now(bookingProperties.zoneId());
+        LocalDate queueDate = timeProvider.today();
 
         // 3. Allocate next queue number.
         Integer queueNumber = dailyQueueCounterService.allocateNextNumber(

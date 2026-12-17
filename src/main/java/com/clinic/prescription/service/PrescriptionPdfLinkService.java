@@ -1,5 +1,6 @@
 package com.clinic.prescription.service;
 
+import com.clinic.common.time.TimeProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -8,13 +9,14 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.time.Instant;
 import java.util.Base64;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class PrescriptionPdfLinkService {
+
+    private final TimeProvider timeProvider;
 
     @Value("${app.prescription.pdf.signing-secret}")
     private String signingSecret;
@@ -26,7 +28,7 @@ public class PrescriptionPdfLinkService {
     private String publicBaseUrl;
 
     public String createUrl(UUID prescriptionId) {
-        long expires = Instant.now()
+        long expires = timeProvider.now()
                 .plusSeconds(validityHours * 3600)
                 .getEpochSecond();
 
@@ -43,7 +45,7 @@ public class PrescriptionPdfLinkService {
             long expires,
             String signature
     ) {
-        if (expires <= Instant.now().getEpochSecond()) {
+        if (expires <= timeProvider.now().getEpochSecond()) {
             return false;
         }
 

@@ -1,6 +1,7 @@
 
 package com.clinic.otp.service;
 
+import com.clinic.common.time.TimeProvider;
 import com.clinic.exception.exceptions.ApiException;
 import com.clinic.otp.config.OtpProperties;
 import com.clinic.otp.repository.OtpChallengeRepository;
@@ -17,10 +18,12 @@ public class OtpRateLimitService {
 
     private final OtpChallengeRepository repository;
     private final OtpProperties properties;
+    private final TimeProvider timeProvider;
 
     public void checkCanSend(String phone, String ipAddress) {
 
-        Instant hourAgo = Instant.now().minus(1, ChronoUnit.HOURS);
+        Instant now = timeProvider.now();
+        Instant hourAgo = now.minus(1, ChronoUnit.HOURS);
 
         if (repository.countByPhoneAndCreatedAtAfter(phone, hourAgo)
                 >= properties.phoneHourlyLimit()) {
@@ -49,7 +52,7 @@ public class OtpRateLimitService {
             Instant cooldownEnds = challenge.getCreatedAt()
                     .plusSeconds(properties.resendCooldownSeconds());
 
-            if (Instant.now().isBefore(cooldownEnds)) {
+            if (now.isBefore(cooldownEnds)) {
                 throw new ApiException(
                         HttpStatus.TOO_MANY_REQUESTS,
                         "OTP_RESEND_COOLDOWN",

@@ -1,5 +1,6 @@
 (() => {
   const api = window.ClinicApi;
+  const clinicTime = window.ClinicTime;
 
   const stepForm = document.getElementById("step-form");
   const stepOtp = document.getElementById("step-otp");
@@ -118,8 +119,8 @@
       return;
     }
 
-    const today = api.getTodayIST();
-    if (dateValue < today) {
+    const today = clinicTime.getTodayDate();
+    if (!clinicTime.isValidLocalDate(dateValue) || dateValue < today) {
       timeSlotSelect.innerHTML = '<option value="">Past dates unavailable</option>';
       setFieldError("appointmentDate", "Please select today or an upcoming date.");
       return;
@@ -133,21 +134,24 @@
       if (reqId !== availabilityRequestId) return;
 
       const slots = Array.isArray(data?.slots) ? data.slots : [];
-      const tz = data?.timezone || "Asia/Kolkata";
+      if (data?.timezone) {
+        clinicTime.setTimeZone(data.timezone);
+      }
+      const tz = data?.timezone || clinicTime.getTimeZone();
       const duration = data?.slotDurationMinutes;
 
       if (slots.length === 0) {
         timeSlotSelect.innerHTML = '<option value="">No slots available for this date</option>';
         timeSlotSelect.disabled = true;
-        slotMetaText.textContent = `No consultation slots are open on ${api.formatDateOnly(dateValue)} (${tz}). Please choose another date.`;
+        slotMetaText.textContent = `No consultation slots are open on ${clinicTime.formatLocalDate(dateValue)} (${tz}). Please choose another date.`;
         return;
       }
 
       timeSlotSelect.innerHTML = '<option value="">Select a time slot</option>';
       slots.forEach((slot) => {
         const opt = document.createElement("option");
-        opt.value = slot.startTime;
-        opt.textContent = `${api.formatTimeIST(slot.startTime)} – ${api.formatTimeIST(slot.endTime)}`;
+        opt.value = clinicTime.normalizeLocalTime(slot.startTime);
+        opt.textContent = `${clinicTime.formatLocalTime(slot.startTime)} – ${clinicTime.formatLocalTime(slot.endTime)}`;
         timeSlotSelect.appendChild(opt);
       });
       timeSlotSelect.disabled = false;
@@ -193,13 +197,13 @@
       valid = false;
     }
 
-    const today = api.getTodayIST();
-    if (dateOfBirth && dateOfBirth >= today) {
+    const today = clinicTime.getTodayDate();
+    if (dateOfBirth && (!clinicTime.isValidLocalDate(dateOfBirth) || dateOfBirth >= today)) {
       setFieldError("dateOfBirth", "Date of birth must be in the past.");
       valid = false;
     }
 
-    if (!appointmentDate || appointmentDate < today) {
+    if (!appointmentDate || !clinicTime.isValidLocalDate(appointmentDate) || appointmentDate < today) {
       setFieldError("appointmentDate", "Select today or an upcoming date.");
       valid = false;
     }
@@ -259,7 +263,7 @@
 
     maskedPhoneEl.textContent = maskPhone(phone);
     otpExpiryText.textContent = data.expiresAt
-      ? `Code expires at ${api.formatDateTimeIST(data.expiresAt)} IST`
+      ? `Code expires at ${clinicTime.formatTimestamp(data.expiresAt)}`
       : "";
 
     clearOtpInputs();
@@ -273,11 +277,11 @@
     confBookingRef.textContent = booking.bookingReference || "—";
     confPatient.textContent = patientData.fullName;
 
-    const dateText = api.formatDateOnly(booking.appointmentDate);
+    const dateText = clinicTime.formatLocalDate(booking.appointmentDate);
     const timeText = booking.endTime
-      ? `${api.formatTimeIST(booking.startTime)} – ${api.formatTimeIST(booking.endTime)}`
-      : api.formatTimeIST(booking.startTime);
-    confDatetime.textContent = `${dateText} · ${timeText} (${booking.timezone || "Asia/Kolkata"})`;
+      ? `${clinicTime.formatLocalTime(booking.startTime)} – ${clinicTime.formatLocalTime(booking.endTime)}`
+      : clinicTime.formatLocalTime(booking.startTime);
+    confDatetime.textContent = `${dateText} · ${timeText} (${booking.timezone || clinicTime.getTimeZone()})`;
 
     confApptStatus.textContent = booking.appointmentStatus || "—";
     if (booking.queueNumber !== null && booking.queueNumber !== undefined) {
@@ -480,7 +484,7 @@
     verifiedPhone = null;
     appointmentForm.reset();
     clearAllErrors();
-    const today = api.getTodayIST();
+    const today = clinicTime.getTodayDate();
     dateInput.min = today;
     dateInput.value = today;
     showPanel(stepForm);
@@ -488,13 +492,13 @@
   });
 
   // Init
-  const today = api.getTodayIST();
+  const today = clinicTime.getTodayDate();
   dateInput.min = today;
   dateInput.value = today;
   dobInput.max = today;
   const yearEl = document.getElementById("current-year");
   if (yearEl) {
-    yearEl.textContent = String(new Date().getFullYear());
+    yearEl.textContent = today.slice(0, 4);
   }
   loadAvailability(today);
 })();

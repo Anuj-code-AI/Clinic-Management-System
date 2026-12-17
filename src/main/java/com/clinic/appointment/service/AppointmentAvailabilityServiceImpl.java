@@ -5,6 +5,7 @@ import com.clinic.appointment.repository.AppointmentRepository;
 import com.clinic.booking.config.BookingProperties;
 import com.clinic.booking.dto.response.AvailableSlotResponse;
 import com.clinic.booking.dto.response.AvailableSlotsResponse;
+import com.clinic.common.time.TimeProvider;
 import com.clinic.exception.exceptions.ApiException;
 import com.clinic.model.entity.DoctorAvailability;
 import com.clinic.repository.DoctorAvailabilityRepository;
@@ -37,16 +38,17 @@ public class AppointmentAvailabilityServiceImpl
     private final AppointmentRepository appointmentRepository;
     private final DoctorAvailabilityRepository availabilityRepository;
     private final BookingProperties bookingProperties;
+    private final TimeProvider timeProvider;
 
     @Override
     public AvailableSlotsResponse getAvailableSlots(LocalDate date) {
 
         validateBookingDate(date);
 
-        ZoneId clinicZone = bookingProperties.zoneId();
+        ZoneId clinicZone = timeProvider.zoneId();
 
-        LocalDate today = LocalDate.now(clinicZone);
-        LocalTime currentTime = LocalTime.now(clinicZone);
+        LocalDate today = timeProvider.today();
+        LocalTime currentTime = timeProvider.currentTime();
 
         DayOfWeek dayOfWeek = date.getDayOfWeek();
 
@@ -132,7 +134,7 @@ public class AppointmentAvailabilityServiceImpl
             );
         }
 
-        LocalDate today = LocalDate.now(bookingProperties.zoneId());
+        LocalDate today = timeProvider.today();
 
         LocalDate maximumDate = today.plusDays(
                 bookingProperties.advanceBookingDays()

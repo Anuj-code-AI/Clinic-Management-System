@@ -1,5 +1,6 @@
 package com.clinic.util;
 
+import com.clinic.common.time.TimeProvider;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -28,11 +29,13 @@ public class JwtUtil {
     private final SecretKey key;
     private final long accessTokenMinutes;
     private final long refreshTokenDays;
+    private final TimeProvider timeProvider;
 
     public JwtUtil(
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.access-token-minutes:10}") long accessTokenMinutes,
-            @Value("${app.jwt.refresh-token-days:14}") long refreshTokenDays
+            @Value("${app.jwt.refresh-token-days:14}") long refreshTokenDays,
+            TimeProvider timeProvider
     ) {
         if (secret == null
                 || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
@@ -53,10 +56,11 @@ public class JwtUtil {
 
         this.accessTokenMinutes = accessTokenMinutes;
         this.refreshTokenDays = refreshTokenDays;
+        this.timeProvider = timeProvider;
     }
 
     public String generateAccessToken(UUID userId) {
-        Instant now = Instant.now();
+        Instant now = timeProvider.now();
 
         return Jwts.builder()
                 .setId(UUID.randomUUID().toString())
@@ -72,7 +76,7 @@ public class JwtUtil {
     }
 
     public String generateRefreshToken(UUID userId) {
-        Instant now = Instant.now();
+        Instant now = timeProvider.now();
 
         return Jwts.builder()
                 .setId(UUID.randomUUID().toString())
@@ -122,7 +126,7 @@ public class JwtUtil {
     }
 
     public Instant refreshTokenExpiry() {
-        return Instant.now().plus(Duration.ofDays(refreshTokenDays));
+        return timeProvider.now().plus(Duration.ofDays(refreshTokenDays));
     }
 
     public Duration refreshTokenDuration() {

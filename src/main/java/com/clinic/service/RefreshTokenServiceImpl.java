@@ -1,5 +1,6 @@
 package com.clinic.service;
 
+import com.clinic.common.time.TimeProvider;
 import com.clinic.exception.exceptions.ApiException;
 import com.clinic.model.entity.RefreshToken;
 import com.clinic.model.entity.User;
@@ -8,7 +9,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -28,6 +28,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     private final RefreshTokenRepository refreshTokens;
     private final AuditLogService auditLogService;
+    private final TimeProvider timeProvider;
 
     @Value("${app.jwt.refresh-token-days:14}")
     private long refreshTokenDays;
@@ -139,7 +140,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         RefreshToken token = RefreshToken.create(
                 user,
                 hash(rawToken),
-                Instant.now().plus(refreshTokenDays, ChronoUnit.DAYS)
+                timeProvider.now().plus(refreshTokenDays, ChronoUnit.DAYS)
         );
 
         return refreshTokens.save(token);

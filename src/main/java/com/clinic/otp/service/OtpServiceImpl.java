@@ -1,6 +1,7 @@
 
 package com.clinic.otp.service;
 
+import com.clinic.common.time.TimeProvider;
 import com.clinic.exception.exceptions.ApiException;
 import com.clinic.exception.exceptions.TwilioDeliveryException;
 import com.clinic.otp.config.OtpProperties;
@@ -35,6 +36,7 @@ public class OtpServiceImpl implements OtpService {
     private final OtpWhatsAppSender whatsAppSender;
     private final OtpProperties properties;
     private final AuditLogService auditLogService;
+    private final TimeProvider timeProvider;
 
     @Override
     @Transactional(noRollbackFor = TwilioDeliveryException.class)
@@ -47,7 +49,7 @@ public class OtpServiceImpl implements OtpService {
         rateLimitService.checkCanSend(phone, clientIp);
 
         String otp = generator.generate();
-        Instant now = Instant.now();
+        Instant now = timeProvider.now();
         Instant expiresAt = now.plusSeconds(
                 properties.expiryMinutes() * 60L
         );
@@ -118,7 +120,7 @@ public class OtpServiceImpl implements OtpService {
                         "Invalid or expired verification request"
                 ));
 
-        Instant now = Instant.now();
+        Instant now = timeProvider.now();
 
         if (challenge.getStatus() != OtpStatus.PENDING) {
             throw new ApiException(
@@ -211,7 +213,7 @@ public class OtpServiceImpl implements OtpService {
                         "Invalid verification request"
                 ));
 
-        Instant now = Instant.now();
+        Instant now = timeProvider.now();
 
         if (challenge.getStatus() != OtpStatus.VERIFIED) {
             throw new ApiException(

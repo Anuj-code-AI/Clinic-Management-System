@@ -1,7 +1,7 @@
 package com.clinic.scheduler.service;
 
 import com.clinic.appointment.model.entity.Appointment;
-import com.clinic.booking.config.BookingProperties;
+import com.clinic.common.time.TimeProvider;
 import com.clinic.model.entity.QueueEntry;
 import com.clinic.model.enums.QueueStatus;
 import com.clinic.repository.QueueEntryRepository;
@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -22,7 +21,7 @@ public class QueueReservationExpiryServiceImpl
 
     private final QueueEntryRepository queueEntryRepository;
     private final AuditLogService auditLogService;
-    private final BookingProperties bookingProperties;
+    private final TimeProvider timeProvider;
 
     @Value("${app.booking.reservation-grace-period-minutes:10}")
     private int gracePeriodMinutes;
@@ -46,13 +45,12 @@ public class QueueReservationExpiryServiceImpl
             );
         }
 
-        ZoneId clinicZone = bookingProperties.zoneId();
-        OffsetDateTime now = OffsetDateTime.now(clinicZone);
+        OffsetDateTime now = timeProvider.nowUtcOffsetDateTime();
 
         List<QueueEntry> expiredEntries =
                 queueEntryRepository.findExpiredReservationsForUpdate(
                         now,
-                        clinicZone.getId(),
+                        timeProvider.zoneId().getId(),
                         gracePeriodMinutes,
                         batchSize
                 );

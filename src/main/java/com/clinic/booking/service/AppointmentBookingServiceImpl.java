@@ -7,6 +7,7 @@ import com.clinic.appointment.repository.AppointmentRepository;
 import com.clinic.booking.config.BookingProperties;
 import com.clinic.booking.dto.request.BookingRequest;
 import com.clinic.booking.dto.response.BookingResponse;
+import com.clinic.common.time.TimeProvider;
 import com.clinic.exception.exceptions.ApiException;
 import com.clinic.model.entity.Patient;
 import com.clinic.model.entity.QueueEntry;
@@ -55,6 +56,7 @@ public class AppointmentBookingServiceImpl
     private final DailyQueueNumberAllocator queueNumberAllocator;
     private final OtpService otpService;
     private final BookingProperties bookingProperties;
+    private final TimeProvider timeProvider;
     private final AuditLogService auditLogService;
 
     @Override
@@ -165,7 +167,7 @@ public class AppointmentBookingServiceImpl
                     queueEntry.getId(),
                     queueEntry.getQueueNumber(),
                     queueEntry.getStatus(),
-                    bookingProperties.zoneId().getId()
+                    timeProvider.zoneId().getId()
             );
 
         } catch (DataIntegrityViolationException ex) {
@@ -184,7 +186,7 @@ public class AppointmentBookingServiceImpl
 
     private void validateBookingDate(LocalDate date) {
 
-        LocalDate today = LocalDate.now(bookingProperties.zoneId());
+        LocalDate today = timeProvider.today();
 
         LocalDate maximumDate = today.plusDays(
                 bookingProperties.advanceBookingDays()
@@ -223,8 +225,8 @@ public class AppointmentBookingServiceImpl
             LocalTime startTime
     ) {
 
-        LocalDate today = LocalDate.now(bookingProperties.zoneId());
-        LocalTime now = LocalTime.now(bookingProperties.zoneId());
+        LocalDate today = timeProvider.today();
+        LocalTime now = timeProvider.currentTime();
 
         if (date.equals(today) && !startTime.isAfter(now)) {
             throw new ApiException(

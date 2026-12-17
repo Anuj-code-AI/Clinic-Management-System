@@ -206,53 +206,19 @@
   }
 
   function getTodayIST() {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Kolkata",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
+    return window.ClinicTime.getTodayDate();
   }
 
   function formatDateOnly(isoDate) {
-    if (!isoDate) return "—";
-    const match = String(isoDate).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!match) return String(isoDate);
-    const [, y, m, d] = match;
-    const utcMidday = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), 6, 30, 0));
-    return new Intl.DateTimeFormat("en-IN", {
-      timeZone: "Asia/Kolkata",
-      weekday: "short",
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }).format(utcMidday);
+    return window.ClinicTime.formatLocalDate(isoDate);
   }
 
   function formatDateTimeIST(isoTimestamp) {
-    if (!isoTimestamp) return "—";
-    const date = new Date(isoTimestamp);
-    if (Number.isNaN(date.getTime())) return String(isoTimestamp);
-    return new Intl.DateTimeFormat("en-IN", {
-      timeZone: "Asia/Kolkata",
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    }).format(date);
+    return window.ClinicTime.formatTimestamp(isoTimestamp);
   }
 
   function formatTimeIST(timeStr) {
-    if (!timeStr) return "—";
-    const match = String(timeStr).match(/^(\d{2}):(\d{2})(?::(\d{2}))?$/);
-    if (!match) return String(timeStr);
-    const hour24 = Number(match[1]);
-    const minute = match[2];
-    const period = hour24 >= 12 ? "PM" : "AM";
-    const hour12 = hour24 % 12 || 12;
-    return `${String(hour12).padStart(2, "0")}:${minute} ${period}`;
+    return window.ClinicTime.formatLocalTime(timeStr);
   }
 
   function escapeHtml(value) {

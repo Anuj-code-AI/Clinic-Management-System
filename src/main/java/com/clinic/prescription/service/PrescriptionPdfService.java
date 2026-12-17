@@ -1,5 +1,6 @@
 package com.clinic.prescription.service;
 
+import com.clinic.common.time.TimeProvider;
 import com.clinic.exception.exceptions.ResourceNotFoundException;
 import com.clinic.prescription.entity.Prescription;
 import com.clinic.prescription.entity.PrescriptionItem;
@@ -16,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,10 +27,10 @@ import java.util.UUID;
 public class PrescriptionPdfService {
 
     private final PrescriptionRepository prescriptionRepository;
+    private final TimeProvider timeProvider;
 
     private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("dd MMM yyyy")
-                    .withZone(ZoneId.of("Asia/Kolkata"));
+            DateTimeFormatter.ofPattern("dd MMM yyyy");
 
     @Transactional(readOnly = true)
     public byte[] generatePdf(UUID prescriptionId) {
@@ -103,7 +103,7 @@ public class PrescriptionPdfService {
         lines.add("Patient: " + p.getPatientNameSnapshot());
         lines.add("Phone: " + p.getPatientPhoneSnapshot());
         lines.add("Doctor: " + p.getDoctorNameSnapshot());
-        lines.add("Date: " + DATE_FORMAT.format(p.getFinalizedAt()));
+        lines.add("Date: " + DATE_FORMAT.withZone(timeProvider.zoneId()).format(p.getFinalizedAt()));
         lines.add("");
 
         lines.add("Diagnosis:");

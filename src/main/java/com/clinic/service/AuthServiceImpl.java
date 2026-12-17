@@ -1,5 +1,6 @@
 package com.clinic.service;
 
+import com.clinic.common.time.TimeProvider;
 import com.clinic.exception.exceptions.ApiException;
 import com.clinic.exception.exceptions.AuthenticationException;
 import com.clinic.model.entity.RefreshToken;
@@ -28,6 +29,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtUtil jwtUtil;
     private final RefreshTokenService refreshTokenService;
     private final AuditLogService auditLogService;
+    private final TimeProvider timeProvider;
 
     @Value("${app.jwt.access-token-minutes:10}")
     private long accessTokenMinutes;
@@ -162,7 +164,7 @@ public class AuthServiceImpl implements AuthService {
             String accessToken,
             String refreshToken
     ) {
-        Instant expiresAt = Instant.now()
+        Instant expiresAt = timeProvider.now()
                 .plus(accessTokenMinutes, ChronoUnit.MINUTES);
 
         return new TokenResult(

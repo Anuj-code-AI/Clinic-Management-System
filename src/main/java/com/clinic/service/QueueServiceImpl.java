@@ -16,12 +16,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.clinic.booking.config.BookingProperties;
+import com.clinic.common.time.TimeProvider;
 import com.clinic.appointment.model.enums.AppointmentStatus;
 import com.clinic.exception.exceptions.ResourceConflictException;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
@@ -34,7 +33,7 @@ public class QueueServiceImpl implements QueueService {
     @Value("${app.booking.reservation-grace-period-minutes:10}")
     private int reservationGracePeriodMinutes;
 
-    private final BookingProperties bookingProperties;
+    private final TimeProvider timeProvider;
     private final QueueEntryRepository queueEntryRepository;
     private final AuditLogService auditLogService;
     private final ClientIpResolver clientIpResolver;
@@ -49,7 +48,7 @@ public class QueueServiceImpl implements QueueService {
     ) {
         LocalDate queueDate = date != null
                 ? date
-                : LocalDate.now(bookingProperties.zoneId());
+                : timeProvider.today();
 
         String searchPattern = (search == null || search.isBlank())
                 ? null
@@ -198,11 +197,9 @@ public class QueueServiceImpl implements QueueService {
             );
         }
 
-        Instant now = Instant.now();
+        Instant now = timeProvider.now();
 
-        LocalDate clinicDate = now
-                .atZone(bookingProperties.zoneId())
-                .toLocalDate();
+        LocalDate clinicDate = timeProvider.today();
 
         if (!appointment.getAppointmentDate().equals(clinicDate)) {
             throw new ResourceConflictException(
@@ -210,12 +207,11 @@ public class QueueServiceImpl implements QueueService {
             );
         }
 
-        Instant graceCutoff = LocalDateTime.of(
+        Instant graceCutoff = timeProvider.toClinicInstant(
                         appointment.getAppointmentDate(),
                         appointment.getStartTime()
-                ).atZone(bookingProperties.zoneId())
-                .plusMinutes(gracePeriodMinutes())
-                .toInstant();
+                )
+                .plusSeconds(gracePeriodMinutes() * 60L);
 
         if (!now.isBefore(graceCutoff)) {
             throw new ResourceConflictException(

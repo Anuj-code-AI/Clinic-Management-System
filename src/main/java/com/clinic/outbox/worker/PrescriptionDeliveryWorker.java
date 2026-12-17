@@ -1,5 +1,6 @@
 package com.clinic.outbox.worker;
 
+import com.clinic.common.time.TimeProvider;
 import com.clinic.outbox.dto.request.PrescriptionDeliveryJob;
 import com.clinic.outbox.service.PrescriptionDeliveryClaimService;
 import com.clinic.outbox.service.PrescriptionDeliveryProcessor;
@@ -21,6 +22,7 @@ public class PrescriptionDeliveryWorker {
     private final PrescriptionDeliveryClaimService claimService;
     private final PrescriptionDeliveryProcessor deliveryProcessor;
     private final PrescriptionDeliveryResultService resultService;
+    private final TimeProvider timeProvider;
 
     @Value("${app.prescription.delivery.batch-size:10}")
     private int batchSize;
@@ -60,7 +62,7 @@ public class PrescriptionDeliveryWorker {
             );
 
             OffsetDateTime retryAt =
-                    OffsetDateTime.now().plusSeconds(delaySeconds);
+                    timeProvider.nowUtcOffsetDateTime().plusSeconds(delaySeconds);
 
             // Do not persist raw exception messages: they may contain
             // phone numbers, URLs or other sensitive information.
