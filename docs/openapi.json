@@ -3,7 +3,7 @@
   "info": {
     "title": "Clinic Management API",
     "version": "1.0.0",
-    "description": "Generated from the supplied src(5).zip controllers and DTOs. Paths and DTO fields below are grounded in that source snapshot. Security is enforced by Spring Security and method-level role annotations. The frontend must not invent endpoints. Some endpoints return ApiResponse<T>; a few legacy endpoints return DTOs directly, as documented per operation."
+    "description": "Clinic Management System REST API specification, audited against Spring Boot controllers, Java DTOs, and SecurityConfig. All JSON endpoints return the standard ApiResponse<T> envelope. Only GET /public/prescriptions/{id}/pdf returns application/pdf bytes, and POST /api/v1/webhooks/twilio/whatsapp returns an empty 200 OK response."
   },
   "servers": [
     {
@@ -249,19 +249,6 @@
           }
         }
       },
-      "AvailableSlot": {
-        "type": "object",
-        "properties": {
-          "startTime": {
-            "type": "string",
-            "format": "time"
-          },
-          "endTime": {
-            "type": "string",
-            "format": "time"
-          }
-        }
-      },
       "AvailableSlotsResponse": {
         "type": "object",
         "properties": {
@@ -278,7 +265,7 @@
           "slots": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AvailableSlot"
+              "$ref": "#/components/schemas/AvailableSlotResponse"
             }
           }
         }
@@ -306,7 +293,15 @@
             "format": "time"
           },
           "appointmentStatus": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "BOOKED",
+              "CONFIRMED",
+              "CHECKED_IN",
+              "COMPLETED",
+              "CANCELLED",
+              "NO_SHOW"
+            ]
           },
           "queueEntryId": {
             "type": "string",
@@ -316,7 +311,16 @@
             "type": "integer"
           },
           "queueStatus": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "RESERVED",
+              "WAITING",
+              "IN_CONSULTATION",
+              "COMPLETED",
+              "SKIPPED",
+              "CANCELLED",
+              "EXPIRED"
+            ]
           },
           "timezone": {
             "type": "string"
@@ -361,11 +365,49 @@
         }
       },
       "UpdatePatientRequest": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CreatePatientRequest"
+        "type": "object",
+        "required": [
+          "fullName",
+          "phone"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE",
+              "OTHER",
+              "PREFER_NOT_TO_SAY"
+            ],
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
           }
-        ]
+        }
       },
       "PatientResponse": {
         "type": "object",
@@ -583,7 +625,16 @@
             "type": "string"
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "RESERVED",
+              "WAITING",
+              "IN_CONSULTATION",
+              "COMPLETED",
+              "SKIPPED",
+              "CANCELLED",
+              "EXPIRED"
+            ]
           },
           "checkedInAt": {
             "type": "string",
@@ -886,14 +937,17 @@
             "type": "string"
           },
           "diagnosis": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "notes": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "followUpDate": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "nullable": true
           },
           "status": {
             "type": "string",
@@ -915,7 +969,8 @@
           },
           "finalizedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "createdAt": {
             "type": "string",
@@ -956,10 +1011,12 @@
             "type": "integer"
           },
           "twilioMessageSid": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "lastError": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "createdAt": {
             "type": "string",
@@ -968,6 +1025,216 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AvailableSlotResponse": {
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "time"
+          }
+        }
+      },
+      "DailyQueueCounterResponse": {
+        "type": "object",
+        "properties": {
+          "queueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastAllocatedNumber": {
+            "type": "integer"
+          }
+        }
+      },
+      "AuditLog": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "actorUsername": {
+            "type": "string",
+            "nullable": true
+          },
+          "action": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string",
+            "nullable": true
+          },
+          "entityId": {
+            "type": "string",
+            "nullable": true
+          },
+          "ipAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "details": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PagePatientSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientSummaryResponse"
+            }
+          },
+          "totalPages": {
+            "type": "integer"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "numberOfElements": {
+            "type": "integer"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageQueueEntryResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueEntryResponse"
+            }
+          },
+          "totalPages": {
+            "type": "integer"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "numberOfElements": {
+            "type": "integer"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageAuditLog": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditLog"
+            }
+          },
+          "totalPages": {
+            "type": "integer"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "numberOfElements": {
+            "type": "integer"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PagePrescriptionResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionResponse"
+            }
+          },
+          "totalPages": {
+            "type": "integer"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "numberOfElements": {
+            "type": "integer"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
           }
         }
       }
@@ -982,7 +1249,26 @@
         "summary": "Get available appointment slots",
         "responses": {
           "200": {
-            "description": "ApiResponse<AvailableSlotsResponse>"
+            "description": "ApiResponse<AvailableSlotsResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AvailableSlotsResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "Returns slots for one date; clinic timezone and slot duration are included in data.",
@@ -1007,10 +1293,36 @@
         "summary": "Send booking OTP to WhatsApp",
         "responses": {
           "200": {
-            "description": "ApiResponse<SendOtpResponse>"
+            "description": "ApiResponse<SendOtpResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/SendOtpResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limited"
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -1033,13 +1345,47 @@
         "summary": "Verify booking OTP",
         "responses": {
           "200": {
-            "description": "ApiResponse<Void>"
+            "description": "ApiResponse<Void>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid/expired OTP"
+            "description": "Invalid/expired OTP",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limited"
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -1062,13 +1408,46 @@
         "summary": "Book an appointment",
         "responses": {
           "201": {
-            "description": "ApiResponse<BookingResponse>"
+            "description": "ApiResponse<BookingResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/BookingResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           },
           "400": {
-            "description": "Validation or booking rule failure"
+            "description": "Validation or booking rule failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Slot unavailable"
+            "description": "Slot unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
           }
         },
         "description": "Requires a verified OTP challenge for the same phone; use otpChallengeId from the send step.",
@@ -1092,10 +1471,36 @@
         "summary": "Login internal user",
         "responses": {
           "200": {
-            "description": "ApiResponse<AuthResponse>; refreshToken is set as HttpOnly cookie"
+            "description": "ApiResponse<AuthResponse>; refreshToken is set as HttpOnly cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AuthResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           },
           "401": {
-            "description": "Invalid credentials"
+            "description": "Invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -1118,13 +1523,50 @@
         "summary": "Refresh access token",
         "responses": {
           "200": {
-            "description": "ApiResponse<AuthResponse>; refresh cookie rotated"
+            "description": "ApiResponse<AuthResponse>; refresh cookie rotated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AuthResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing/invalid refresh token"
+            "description": "Missing/invalid refresh token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
           }
         },
-        "description": "Send browser cookies with credentials: include."
+        "description": "Send browser cookies with credentials: include.",
+        "parameters": [
+          {
+            "name": "refreshToken",
+            "in": "cookie",
+            "required": false,
+            "description": "HttpOnly refresh token cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/auth/logout": {
@@ -1135,10 +1577,41 @@
         "summary": "Logout and clear refresh cookie",
         "responses": {
           "200": {
-            "description": "ApiResponse<Void>; refresh cookie cleared"
+            "description": "ApiResponse<Void>; refresh cookie cleared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
-        "description": "Send browser cookies with credentials: include."
+        "description": "Send browser cookies with credentials: include.",
+        "parameters": [
+          {
+            "name": "refreshToken",
+            "in": "cookie",
+            "required": false,
+            "description": "HttpOnly refresh token cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/auth/me": {
@@ -1149,7 +1622,26 @@
         "summary": "Get current authenticated user",
         "responses": {
           "200": {
-            "description": "ApiResponse<CurrentUserResponse>"
+            "description": "ApiResponse<CurrentUserResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CurrentUserResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1167,7 +1659,26 @@
         "summary": "Search patients",
         "responses": {
           "200": {
-            "description": "ApiResponse<Page<PatientSummaryResponse>>"
+            "description": "ApiResponse<Page<PatientSummaryResponse>>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PagePatientSummaryResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1225,7 +1736,26 @@
         "summary": "Create patient",
         "responses": {
           "201": {
-            "description": "ApiResponse<PatientResponse>"
+            "description": "ApiResponse<PatientResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PatientResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1253,7 +1783,26 @@
         "summary": "Get patient details",
         "responses": {
           "200": {
-            "description": "ApiResponse<PatientResponse>"
+            "description": "ApiResponse<PatientResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PatientResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1280,7 +1829,26 @@
         "summary": "Update patient",
         "responses": {
           "200": {
-            "description": "ApiResponse<PatientResponse>"
+            "description": "ApiResponse<PatientResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PatientResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1319,7 +1887,27 @@
         "summary": "Deactivate patient",
         "responses": {
           "200": {
-            "description": "ApiResponse<Void>"
+            "description": "ApiResponse<Void>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1348,7 +1936,27 @@
         "summary": "Activate patient",
         "responses": {
           "200": {
-            "description": "ApiResponse<Void>"
+            "description": "ApiResponse<Void>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1377,7 +1985,26 @@
         "summary": "Record patient consent state",
         "responses": {
           "201": {
-            "description": "ApiResponse<PatientConsentResponse>"
+            "description": "ApiResponse<PatientConsentResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PatientConsentResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1414,7 +2041,29 @@
         "summary": "Get consent history",
         "responses": {
           "200": {
-            "description": "ApiResponse<List<PatientConsentResponse>>"
+            "description": "ApiResponse<List<PatientConsentResponse>>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PatientConsentResponse"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1443,7 +2092,29 @@
         "summary": "Get current consent records",
         "responses": {
           "200": {
-            "description": "ApiResponse<List<PatientConsentResponse>>"
+            "description": "ApiResponse<List<PatientConsentResponse>>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PatientConsentResponse"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1472,7 +2143,26 @@
         "summary": "Register walk-in patient",
         "responses": {
           "201": {
-            "description": "WalkInResponse (direct JSON, not ApiResponse)"
+            "description": "WalkInResponse (direct JSON, not ApiResponse)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/WalkInResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "Authenticated DOCTOR or STAFF. Provide patientId for existing patient, or new-patient fields.",
@@ -1501,7 +2191,26 @@
         "summary": "Get clinic queue",
         "responses": {
           "200": {
-            "description": "ApiResponse<Page<QueueEntryResponse>>"
+            "description": "ApiResponse<Page<QueueEntryResponse>>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PageQueueEntryResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "DOCTOR or STAFF. Defaults are applied by Spring Pageable if omitted.",
@@ -1579,7 +2288,26 @@
         "summary": "Start consultation",
         "responses": {
           "200": {
-            "description": "ApiResponse<QueueEntryResponse>"
+            "description": "ApiResponse<QueueEntryResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/QueueEntryResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "Role required: DOCTOR.",
@@ -1609,7 +2337,26 @@
         "summary": "Complete consultation",
         "responses": {
           "200": {
-            "description": "ApiResponse<QueueEntryResponse>"
+            "description": "ApiResponse<QueueEntryResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/QueueEntryResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "Role required: DOCTOR.",
@@ -1639,7 +2386,26 @@
         "summary": "Skip queue entry",
         "responses": {
           "200": {
-            "description": "ApiResponse<QueueEntryResponse>"
+            "description": "ApiResponse<QueueEntryResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/QueueEntryResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "Role required: DOCTOR or STAFF.",
@@ -1669,7 +2435,26 @@
         "summary": "Cancel queue entry",
         "responses": {
           "200": {
-            "description": "ApiResponse<QueueEntryResponse>"
+            "description": "ApiResponse<QueueEntryResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/QueueEntryResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "Role required: DOCTOR or STAFF.",
@@ -1709,7 +2494,26 @@
         "summary": "Check in patient",
         "responses": {
           "200": {
-            "description": "ApiResponse<QueueEntryResponse>"
+            "description": "ApiResponse<QueueEntryResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/QueueEntryResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "Role required: DOCTOR or STAFF.",
@@ -1739,7 +2543,26 @@
         "summary": "Get daily queue counter",
         "responses": {
           "200": {
-            "description": "DailyQueueCounterResponse (direct JSON)"
+            "description": "DailyQueueCounterResponse (direct JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DailyQueueCounterResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "DOCTOR or STAFF.",
@@ -1769,7 +2592,29 @@
         "summary": "List doctor availability",
         "responses": {
           "200": {
-            "description": "List<DoctorAvailabilityResponse> (direct JSON)"
+            "description": "List<DoctorAvailabilityResponse> (direct JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/DoctorAvailabilityResponse"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "DOCTOR or STAFF.",
@@ -1786,7 +2631,26 @@
         "summary": "Create doctor availability",
         "responses": {
           "201": {
-            "description": "DoctorAvailabilityResponse (direct JSON)"
+            "description": "DoctorAvailabilityResponse (direct JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DoctorAvailabilityResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "DOCTOR or STAFF.",
@@ -1815,7 +2679,26 @@
         "summary": "Get availability entry",
         "responses": {
           "200": {
-            "description": "DoctorAvailabilityResponse (direct JSON)"
+            "description": "DoctorAvailabilityResponse (direct JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DoctorAvailabilityResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1842,7 +2725,26 @@
         "summary": "Update availability entry",
         "responses": {
           "200": {
-            "description": "DoctorAvailabilityResponse (direct JSON)"
+            "description": "DoctorAvailabilityResponse (direct JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DoctorAvailabilityResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1879,7 +2781,27 @@
         "summary": "Delete availability entry",
         "responses": {
           "200": {
-            "description": "No content / empty response; confirm framework response"
+            "description": "No content / empty response; confirm framework response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1908,7 +2830,26 @@
         "summary": "Activate or deactivate availability entry",
         "responses": {
           "200": {
-            "description": "DoctorAvailabilityResponse (direct JSON)"
+            "description": "DoctorAvailabilityResponse (direct JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DoctorAvailabilityResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1947,7 +2888,26 @@
         "summary": "Create prescription draft",
         "responses": {
           "201": {
-            "description": "ApiResponse<PrescriptionResponse>"
+            "description": "ApiResponse<PrescriptionResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PrescriptionResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "DOCTOR only. queueEntryId identifies the visit.",
@@ -1976,7 +2936,26 @@
         "summary": "Get prescription",
         "responses": {
           "200": {
-            "description": "ApiResponse<PrescriptionResponse>"
+            "description": "ApiResponse<PrescriptionResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PrescriptionResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2005,7 +2984,26 @@
         "summary": "Get prescription by queue entry",
         "responses": {
           "200": {
-            "description": "ApiResponse<PrescriptionResponse>"
+            "description": "ApiResponse<PrescriptionResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PrescriptionResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2034,7 +3032,26 @@
         "summary": "Add item to draft prescription",
         "responses": {
           "200": {
-            "description": "ApiResponse<PrescriptionResponse>"
+            "description": "ApiResponse<PrescriptionResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PrescriptionResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2073,7 +3090,26 @@
         "summary": "Remove item from prescription",
         "responses": {
           "200": {
-            "description": "ApiResponse<PrescriptionResponse>"
+            "description": "ApiResponse<PrescriptionResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PrescriptionResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2111,7 +3147,26 @@
         "summary": "Finalize prescription",
         "responses": {
           "200": {
-            "description": "ApiResponse<PrescriptionResponse>"
+            "description": "ApiResponse<PrescriptionResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PrescriptionResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2140,7 +3195,26 @@
         "summary": "Void prescription",
         "responses": {
           "200": {
-            "description": "ApiResponse<PrescriptionResponse>"
+            "description": "ApiResponse<PrescriptionResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PrescriptionResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2169,13 +3243,47 @@
         "summary": "Queue prescription PDF for WhatsApp delivery",
         "responses": {
           "202": {
-            "description": "ApiResponse<Void>"
+            "description": "ApiResponse<Void>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           },
           "400": {
-            "description": "Not finalized or consent not granted"
+            "description": "Not finalized or consent not granted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Active delivery already exists"
+            "description": "Active delivery already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
           }
         },
         "description": "DOCTOR only. Backend checks latest WHATSAPP_PRESCRIPTION_DELIVERY consent record.",
@@ -2205,7 +3313,26 @@
         "summary": "Get latest WhatsApp delivery status",
         "responses": {
           "200": {
-            "description": "ApiResponse<PrescriptionDeliveryStatusResponse>"
+            "description": "ApiResponse<PrescriptionDeliveryStatusResponse>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PrescriptionDeliveryStatusResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2234,7 +3361,29 @@
         "summary": "List internal users",
         "responses": {
           "200": {
-            "description": "ApiResponse<List<UserSummary>>"
+            "description": "ApiResponse<List<UserSummary>>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/UserSummary"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2250,7 +3399,26 @@
         "summary": "Create internal user",
         "responses": {
           "201": {
-            "description": "ApiResponse<CreatedUser>"
+            "description": "ApiResponse<CreatedUser>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CreatedUser"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "ADMIN only. Temporary password is returned once; display it securely and do not store it.",
@@ -2279,7 +3447,26 @@
         "summary": "Set user active state",
         "responses": {
           "200": {
-            "description": "ApiResponse<UserSummary>"
+            "description": "ApiResponse<UserSummary>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UserSummary"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "ADMIN only. Use ?value=false to deactivate, ?value=true to activate.",
@@ -2317,7 +3504,26 @@
         "summary": "List audit logs",
         "responses": {
           "200": {
-            "description": "ApiResponse<Page<AuditLog>>>"
+            "description": "ApiResponse<Page<AuditLog>>>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PageAuditLog"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "description": "ADMIN only. Default page size 50, createdAt descending. This is a paginated polling endpoint, not a websocket/SSE stream.",
@@ -2393,7 +3599,18 @@
           "401": {
             "description": "Invalid or missing signature"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "X-Twilio-Signature",
+            "in": "header",
+            "required": false,
+            "description": "Twilio HMAC-SHA1 request signature; required when webhook signature validation is enabled.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/public/prescriptions/{id}/pdf": {
@@ -2444,6 +3661,102 @@
           },
           "404": {
             "description": "Invalid signature, expired link or missing prescription"
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}/prescriptions": {
+      "get": {
+        "tags": [
+          "Prescriptions"
+        ],
+        "summary": "Get paginated prescription history for a patient (DOCTOR only)",
+        "description": "Requires DOCTOR role. Returns prescriptions for the specified patient ordered newest first by prescribedAt.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "prescribedAt,desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ApiResponse<Page<PrescriptionResponse>>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PagePrescriptionResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (DOCTOR role required)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Patient not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
           }
         }
       }

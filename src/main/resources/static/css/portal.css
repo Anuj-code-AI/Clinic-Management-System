@@ -492,3 +492,212 @@
         padding: 1rem;
     }
 }
+
+
+/* =========================================================
+   Shared Clinical Workspace Shell (Doctor, Staff, Admin)
+   ========================================================= */
+.workspace-shell {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.workspace-sidebar {
+    position: sticky;
+    top: 86px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0.85rem;
+    box-shadow: var(--shadow-sm);
+    display: grid;
+    gap: 0.35rem;
+}
+
+.sidebar-section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-soft);
+    padding: 0.45rem 0.65rem 0.25rem;
+}
+
+.sidebar-nav-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-nav-btn:hover {
+    background: var(--surface-tint);
+    color: var(--primary-dark);
+}
+
+.sidebar-nav-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+
+.sidebar-nav-btn:focus-visible,
+.btn:focus-visible,
+.tab-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.workspace-content {
+    min-width: 0;
+}
+
+/* KPI Overview Strip */
+.kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.25rem;
+}
+
+.kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0.95rem 1.1rem;
+    box-shadow: var(--shadow-sm);
+    display: grid;
+    gap: 0.2rem;
+}
+
+.kpi-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-soft);
+}
+
+.kpi-value {
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+}
+
+.kpi-meta {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+/* Clinical Sub-cards & History */
+.subpanel {
+    background: var(--surface-tint);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+}
+
+.subpanel + .subpanel {
+    margin-top: 1rem;
+}
+
+.rx-history-list {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.rx-history-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.85rem 1rem;
+    display: grid;
+    gap: 0.45rem;
+}
+
+.rx-history-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.rx-history-meta {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+.rx-meds-summary {
+    font-size: 0.85rem;
+    color: var(--text);
+    background: var(--surface-tint);
+    padding: 0.45rem 0.65rem;
+    border-radius: 6px;
+}
+
+.modal-card-lg {
+    width: min(680px, 100%);
+    max-height: 88vh;
+    overflow-y: auto;
+}
+
+.divider-line {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1rem 0;
+}
+
+.section-title-sm {
+    font-size: 0.96rem;
+    font-weight: 700;
+    margin-bottom: 0.55rem;
+    color: var(--text);
+}
+
+.row-selected {
+    background: rgba(15, 118, 110, 0.08) !important;
+}
+
+@media (max-width: 1024px) {
+    .workspace-shell {
+        grid-template-columns: 1fr;
+    }
+    .workspace-sidebar {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+    .sidebar-section-label {
+        display: none;
+    }
+    .sidebar-nav-btn {
+        width: auto;
+    }
+    .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .kpi-strip {
+        grid-template-columns: 1fr;
+    }
+}

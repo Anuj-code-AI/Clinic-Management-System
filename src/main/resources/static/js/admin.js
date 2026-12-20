@@ -22,11 +22,34 @@
   const loginError = document.getElementById("login-error");
   const dashboardAlert = document.getElementById("dashboard-alert");
 
-  const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+  const tabBtns = Array.from(document.querySelectorAll(".sidebar-nav-btn[data-tab]"));
   const tabPanels = {
     users: document.getElementById("tab-users"),
+    patients: document.getElementById("tab-patients"),
     audit: document.getElementById("tab-audit"),
   };
+
+  // KPIs
+  const adminKpiTotal = document.getElementById("admin-kpi-total");
+  const adminKpiActive = document.getElementById("admin-kpi-active");
+  const adminKpiDoctors = document.getElementById("admin-kpi-doctors");
+  const adminKpiStaff = document.getElementById("admin-kpi-staff");
+
+  // Confirm modal
+  const confirmModal = document.getElementById("confirm-modal");
+  const confirmModalTitle = document.getElementById("confirm-modal-title");
+  const confirmModalMessage = document.getElementById("confirm-modal-message");
+  const confirmModalCancel = document.getElementById("confirm-modal-cancel");
+  const confirmModalOk = document.getElementById("confirm-modal-ok");
+
+  // Patient Activation
+  const adminPatientsRefreshBtn = document.getElementById("admin-patients-refresh-btn");
+  const adminPatientSearch = document.getElementById("admin-patient-search");
+  const adminPatientActiveFilter = document.getElementById("admin-patient-active-filter");
+  const adminPatientSearchBtn = document.getElementById("admin-patient-search-btn");
+  const adminPatientsState = document.getElementById("admin-patients-state");
+  const adminPatientsTableWrap = document.getElementById("admin-patients-table-wrap");
+  const adminPatientsTbody = document.getElementById("admin-patients-tbody");
 
   // Users
   const usersRefreshBtn = document.getElementById("users-refresh-btn");
@@ -62,6 +85,31 @@
   let auditPage = 0;
   let auditTotalPages = 1;
   let cachedAuditRows = [];
+  let confirmResolver = null;
+
+  function askConfirm({ title, message, confirmLabel = "Confirm", danger = false }) {
+    confirmModalTitle.textContent = title;
+    confirmModalMessage.textContent = message;
+    confirmModalOk.textContent = confirmLabel;
+    confirmModalOk.className = `btn ${danger ? "btn-danger" : "btn-primary"} btn-xs`;
+    confirmModal.hidden = false;
+    confirmModalOk.focus();
+    return new Promise((resolve) => {
+      confirmResolver = resolve;
+    });
+  }
+
+  function closeConfirm(result) {
+    confirmModal.hidden = true;
+    if (confirmResolver) {
+      const fn = confirmResolver;
+      confirmResolver = null;
+      fn(result);
+    }
+  }
+
+  confirmModalCancel.addEventListener("click", () => closeConfirm(false));
+  confirmModalOk.addEventListener("click", () => closeConfirm(true));
 
   function showAlert(el, message, type = "error") {
     if (!message) {
@@ -130,6 +178,9 @@
       if (activeTab === "users") {
         stopAuditPolling();
         loadUsers();
+      } else if (activeTab === "patients") {
+        stopAuditPolling();
+        loadAdminPatients();
       } else if (activeTab === "audit") {
         loadAuditLogs();
         startAuditPolling();
@@ -145,6 +196,10 @@
     try {
       const list = await api.get("/api/v1/admin/users");
       const users = Array.isArray(list) ? list : [];
+      if (adminKpiTotal) adminKpiTotal.textContent = String(users.length);
+      if (adminKpiActive) adminKpiActive.textContent = String(users.filter((u) => u.active).length);
+      if (adminKpiDoctors) adminKpiDoctors.textContent = String(users.filter((u) => u.role === "DOCTOR").length);
+      if (adminKpiStaff) adminKpiStaff.textContent = String(users.filter((u) => u.role === "STAFF").length);
       if (users.length === 0) {
         usersState.textContent = "No users found.";
         return;
@@ -186,9 +241,13 @@
     const nextActive = btn.dataset.nextActive === "true";
 
     if (!nextActive) {
-      if (!window.confirm(`Deactivate user "${username}"? They will no longer be able to sign in.`)) {
-        return;
-      }
+      const confirmed = await askConfirm({
+        title: "Deactivate User Account",
+        message: `Deactivate user "${username}"? They will no longer be able to sign in.`,
+        confirmLabel: "Deactivate",
+        danger: true,
+      });
+      if (!confirmed) return;
     }
 
     btn.disabled = true;
@@ -335,6 +394,79 @@
       startAuditPolling();
     } else {
       stopAuditPolling();
+    }
+  });
+
+  // Patient Activation
+  async function loadAdminPatients() {
+    adminPatientsState.textContent = "Loading patients...";
+    adminPatientsState.hidden = false;
+    adminPatientsTableWrap.hidden = true;
+
+    const params = new URLSearchParams({ page: "0", size: "50" });
+    const q = adminPatientSearch.value.trim();
+    if (q) params.set("search", q);
+    if (adminPatientActiveFilter.value !== "") params.set("active", adminPatientActiveFilter.value);
+
+    try {
+      const page = await api.get(`/api/v1/patients?${params.toString()}`);
+      const list = Array.isArray(page?.content) ? page.content : [];
+      if (list.length === 0) {
+        adminPatientsState.textContent = "No patients match the current filters.";
+        return;
+      }
+      adminPatientsTbody.innerHTML = list
+        .map(
+          (p) => `
+          <tr>
+            <td><strong>${api.escapeHtml(p.fullName)}</strong></td>
+            <td class="mono">${api.escapeHtml(p.phone)}</td>
+            <td>${api.escapeHtml(p.email || "—")}</td>
+            <td><span class="status-pill ${p.active ? "status-active" : "status-inactive"}">${p.active ? "Active" : "Inactive"}</span></td>
+            <td>
+              ${
+                p.active
+                  ? `<button type="button" class="btn btn-danger btn-xs" data-patient-toggle="deactivate" data-id="${api.escapeHtml(p.id)}" data-name="${api.escapeHtml(p.fullName)}">Deactivate</button>`
+                  : `<button type="button" class="btn btn-primary btn-xs" data-patient-toggle="activate" data-id="${api.escapeHtml(p.id)}" data-name="${api.escapeHtml(p.fullName)}">Activate</button>`
+              }
+            </td>
+          </tr>`
+        )
+        .join("");
+      adminPatientsState.hidden = true;
+      adminPatientsTableWrap.hidden = false;
+    } catch (err) {
+      adminPatientsState.textContent = err?.message || "Failed to load patients.";
+    }
+  }
+
+  adminPatientsRefreshBtn.addEventListener("click", loadAdminPatients);
+  adminPatientSearchBtn.addEventListener("click", loadAdminPatients);
+  adminPatientActiveFilter.addEventListener("change", loadAdminPatients);
+
+  adminPatientsTbody.addEventListener("click", async (event) => {
+    const btn = event.target.closest("button[data-patient-toggle]");
+    if (!btn) return;
+    const action = btn.dataset.patientToggle;
+    const id = btn.dataset.id;
+    const name = btn.dataset.name;
+
+    const confirmed = await askConfirm({
+      title: action === "activate" ? "Activate Patient" : "Deactivate Patient",
+      message: `${action === "activate" ? "Reactivate" : "Deactivate"} patient record for ${name}?`,
+      confirmLabel: action === "activate" ? "Activate" : "Deactivate",
+      danger: action === "deactivate",
+    });
+    if (!confirmed) return;
+
+    btn.disabled = true;
+    try {
+      await api.patch(`/api/v1/patients/${encodeURIComponent(id)}/${action}`);
+      showAlert(dashboardAlert, `Patient ${name} ${action}d.`, "success");
+      await loadAdminPatients();
+    } catch (err) {
+      showAlert(dashboardAlert, err?.message || "Failed to update patient status.");
+      btn.disabled = false;
     }
   });
 

@@ -13,6 +13,7 @@ import com.clinic.prescription.entity.Prescription;
 import com.clinic.prescription.entity.PrescriptionItem;
 import com.clinic.prescription.repository.PrescriptionRepository;
 import com.clinic.repository.PatientConsentRepository;
+import com.clinic.repository.PatientRepository;
 import com.clinic.repository.QueueEntryRepository;
 import com.clinic.repository.UserRepository;
 import com.clinic.security.CustomUserDetails;
@@ -20,6 +21,8 @@ import com.clinic.service.AuditLogService;
 import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.clinic.model.enums.ConsentType;
@@ -35,6 +38,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
     private final PrescriptionDeliveryOutboxService deliveryOutboxService;
     private final PatientConsentRepository patientConsentRepository;
+    private final PatientRepository patientRepository;
     private final PrescriptionRepository prescriptionRepository;
     private final QueueEntryRepository queueEntryRepository;
     private final UserRepository userRepository;
@@ -106,6 +110,16 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                         ));
 
         return PrescriptionResponse.from(prescription);
+    }
+
+    @Override
+    public Page<PrescriptionResponse> getByPatientId(UUID patientId, Pageable pageable) {
+        if (!patientRepository.existsById(patientId)) {
+            throw new ResourceNotFoundException("Patient not found");
+        }
+
+        return prescriptionRepository.findByPatient_Id(patientId, pageable)
+                .map(PrescriptionResponse::from);
     }
 
     @Override

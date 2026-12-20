@@ -86,10 +86,39 @@
                     <div id="dashboard-alert" class="alert" role="status" hidden></div>
                 </div>
 
-                <nav class="portal-tabs" aria-label="Admin Dashboard Sections">
-                    <button type="button" class="tab-btn active" data-tab="users">User Management</button>
-                    <button type="button" class="tab-btn" data-tab="audit">Audit Logs</button>
-                </nav>
+                <div class="kpi-strip" aria-label="System Overview">
+                    <div class="kpi-card">
+                        <span class="kpi-label">Total Accounts</span>
+                        <span id="admin-kpi-total" class="kpi-value">0</span>
+                        <span class="kpi-meta">Internal clinic users</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Active Users</span>
+                        <span id="admin-kpi-active" class="kpi-value">0</span>
+                        <span class="kpi-meta">Enabled accounts</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Doctors</span>
+                        <span id="admin-kpi-doctors" class="kpi-value">0</span>
+                        <span class="kpi-meta">DOCTOR role</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Staff</span>
+                        <span id="admin-kpi-staff" class="kpi-value">0</span>
+                        <span class="kpi-meta">STAFF role</span>
+                    </div>
+                </div>
+
+                <div class="workspace-shell">
+                    <aside class="workspace-sidebar" aria-label="Admin Navigation">
+                        <div class="sidebar-section-label">Administration</div>
+                        <button type="button" class="sidebar-nav-btn active" data-tab="users">User Management</button>
+                        <button type="button" class="sidebar-nav-btn" data-tab="patients">Patient Activation</button>
+                        <div class="sidebar-section-label">Security</div>
+                        <button type="button" class="sidebar-nav-btn" data-tab="audit">Audit Logs</button>
+                    </aside>
+
+                    <div class="workspace-content">
 
                 <!-- Tab 1: Users -->
                 <div id="tab-users" class="tab-panel">
@@ -160,7 +189,46 @@
                     </div>
                 </div>
 
-                <!-- Tab 2: Audit Logs -->
+                <!-- Tab 2: Patient Activation -->
+                <div id="tab-patients" class="tab-panel" hidden>
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Patient Account Status</h2>
+                                <p class="portal-subtitle">Reactivate deactivated patient records or deactivate records as an administrator.</p>
+                            </div>
+                            <button type="button" id="admin-patients-refresh-btn" class="btn btn-secondary btn-xs">Refresh</button>
+                        </div>
+
+                        <div class="toolbar">
+                            <input type="search" id="admin-patient-search" placeholder="Search patient name or phone..." />
+                            <select id="admin-patient-active-filter" aria-label="Filter by status">
+                                <option value="">All Statuses</option>
+                                <option value="false">Inactive Only</option>
+                                <option value="true">Active Only</option>
+                            </select>
+                            <button type="button" id="admin-patient-search-btn" class="btn btn-secondary btn-xs">Search</button>
+                        </div>
+
+                        <div id="admin-patients-state" class="state-box" hidden></div>
+                        <div id="admin-patients-table-wrap" class="table-wrap" hidden>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Phone</th>
+                                        <th>Email</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-patients-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Audit Logs -->
                 <div id="tab-audit" class="tab-panel" hidden>
                     <div class="panel">
                         <div class="panel-header">
@@ -204,9 +272,23 @@
                         </div>
                     </div>
                 </div>
+                    </div>
+                </div>
             </section>
         </div>
     </main>
+
+    <!-- In-App Confirmation Modal -->
+    <div id="confirm-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+            <h3 id="confirm-modal-title">Confirm Action</h3>
+            <p id="confirm-modal-message" class="portal-subtitle" style="margin-top: 0.5rem;"></p>
+            <div class="modal-actions">
+                <button type="button" id="confirm-modal-cancel" class="btn btn-secondary btn-xs">Cancel</button>
+                <button type="button" id="confirm-modal-ok" class="btn btn-primary btn-xs">Confirm</button>
+            </div>
+        </div>
+    </div>
 
     <script src="/js/core/time.js"></script>
     <script src="/js/api-client.js"></script>

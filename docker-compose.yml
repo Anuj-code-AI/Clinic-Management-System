@@ -31,7 +31,3 @@ services:
 volumes:
   clinic_postgres_data:
 
-
-Doctor: 8l98_5Dj451aZp6ZDB-5THDtCyUPSdpf
-
-Staff: 1hj19KN5aoCTzj2gRTOCVce-N6PWZk5h

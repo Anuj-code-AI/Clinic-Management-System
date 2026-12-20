@@ -89,11 +89,38 @@
                     <div id="dashboard-alert" class="alert" role="status" hidden></div>
                 </div>
 
-                <nav class="portal-tabs" aria-label="Staff Dashboard Sections">
-                    <button type="button" class="tab-btn active" data-tab="queue">Today's Queue</button>
-                    <button type="button" class="tab-btn" data-tab="walkin">Walk-In Registration</button>
-                    <button type="button" class="tab-btn" data-tab="patients">Patients &amp; Consents</button>
-                </nav>
+                <div class="kpi-strip" aria-label="Daily Front Desk Summary">
+                    <div class="kpi-card">
+                        <span class="kpi-label">Reserved</span>
+                        <span id="staff-kpi-reserved" class="kpi-value">0</span>
+                        <span class="kpi-meta">Awaiting check-in</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Waiting</span>
+                        <span id="staff-kpi-waiting" class="kpi-value">0</span>
+                        <span class="kpi-meta">Checked in</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">In Consultation</span>
+                        <span id="staff-kpi-in-consult" class="kpi-value">0</span>
+                        <span class="kpi-meta">With doctor</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Last Token</span>
+                        <span id="staff-kpi-last-token" class="kpi-value">—</span>
+                        <span class="kpi-meta">Daily queue counter</span>
+                    </div>
+                </div>
+
+                <div class="workspace-shell">
+                    <aside class="workspace-sidebar" aria-label="Staff Navigation">
+                        <div class="sidebar-section-label">Front Desk</div>
+                        <button type="button" class="sidebar-nav-btn active" data-tab="queue">Today's Queue</button>
+                        <button type="button" class="sidebar-nav-btn" data-tab="walkin">Walk-In Registration</button>
+                        <button type="button" class="sidebar-nav-btn" data-tab="patients">Patients &amp; Consents</button>
+                    </aside>
+
+                    <div class="workspace-content">
 
                 <!-- Tab 1: Queue -->
                 <div id="tab-queue" class="tab-panel">
@@ -102,6 +129,7 @@
                             <h2>Clinic Queue</h2>
                             <div class="table-actions">
                                 <span id="queue-last-updated" class="slot-meta"></span>
+                                <button type="button" id="queue-goto-walkin-btn" class="btn btn-primary btn-xs">+ Register Walk-In</button>
                                 <button type="button" id="queue-refresh-btn" class="btn btn-secondary btn-xs">Refresh</button>
                             </div>
                         </div>
@@ -357,6 +385,8 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
                     </div>
                 </div>
             </section>

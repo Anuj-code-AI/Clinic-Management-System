@@ -50,3 +50,46 @@ Specification used: [docs/frontend.md](frontend.md) (`frontend-updated.md` was n
 ## Remaining / Not Run
 
 - Live end-to-end manual browser verification against a running Spring Boot + PostgreSQL instance has NOT been run in this session.
+
+
+---
+
+## API Contract Audit & Portal Completion (2026-12-21)
+
+Specification used: [docs/antigravity-clinic-api-frontend-task.md](antigravity-clinic-api-frontend-task.md).
+
+| Slice | Status | Notes |
+|---|---|---|
+| 1. Targeted API, DTO, & security audit | DONE | Audited all 15 REST controllers (46 existing endpoints), DTOs, enums, `ApiResponse<T>`, `GlobalExceptionHandler`, and `SecurityConfig`. |
+| 2. OpenAPI mismatch & schema correction | DONE | Updated `docs/openapi.json` (40 paths, 47 operations, 38 schemas) with `ApiResponse<T>` envelopes, `Page*` schemas, `DailyQueueCounterResponse`, `AuditLog`, `AvailableSlotResponse`, `UpdatePatientRequest`, cookie/webhook headers, and accurate enums. |
+| 3. Frontend API coverage matrix | DONE | Created [docs/frontend-api-coverage.md](frontend-api-coverage.md) classifying all 47 operations. |
+| 4. Patient prescription-history backend | DONE | Added `GET /api/v1/patients/{patientId}/prescriptions` (`DOCTOR`-only, paginated, newest first) via `PatientPrescriptionController`, `PrescriptionService`, and `PrescriptionRepository`. |
+| 5. Doctor patient-history UI | DONE | Added paginated prescription history + read-only Full Rx modal (`GET /api/v1/prescriptions/{id}`) in both Doctor Patients & History and Consultation context. |
+| 6. Missing role-appropriate API integrations | DONE | Integrated `GET /api/v1/queue-counters/{queueDate}`, `GET /api/v1/patients/{patientId}/consents` (Doctor), `POST/PATCH /api/v1/patients` (Doctor), `PATCH /api/v1/patients/{patientId}/deactivate` (Doctor & Admin), `PATCH /api/v1/patients/{patientId}/activate` (Admin), and `GET/PUT /api/v1/doctor-availability/{id}` (Doctor). |
+| 7. Doctor clinical workspace redesign | DONE | Added sidebar navigation shell, daily KPI strip, in-app confirmation modal, and spacious consultation + history workspace. |
+| 8. Staff & Admin dashboard improvements | DONE | Upgraded `staff.html`/`staff.js` and `admin.html`/`admin.js` to shared workspace shell, KPI strips, and Admin Patient Activation tab. |
+| 9. Static verification & tests | DONE (static) | Verified `docs/openapi.json` JSON + `$ref` integrity, `node --check` on `doctor.js`/`staff.js`/`admin.js`, and HTML ID vs JS `getElementById` matching. |
+
+### Files Created or Modified (2026-12-21)
+
+- **Backend**:
+  - Created `src/main/java/com/clinic/prescription/controller/PatientPrescriptionController.java`
+  - Modified `src/main/java/com/clinic/prescription/repository/PrescriptionRepository.java`
+  - Modified `src/main/java/com/clinic/prescription/service/PrescriptionService.java`
+  - Modified `src/main/java/com/clinic/prescription/service/PrescriptionServiceImpl.java`
+- **Tests (written, NOT executed)**:
+  - Created `src/test/java/com/clinic/prescription/service/PatientPrescriptionHistoryServiceTest.java`
+- **Frontend**:
+  - Modified `src/main/resources/static/css/portal.css`
+  - Modified `src/main/resources/templates/doctor.html` & `src/main/resources/static/js/doctor.js`
+  - Modified `src/main/resources/templates/staff.html` & `src/main/resources/static/js/staff.js`
+  - Modified `src/main/resources/templates/admin.html` & `src/main/resources/static/js/admin.js`
+- **Documentation**:
+  - Modified `docs/openapi.json`
+  - Created `docs/frontend-api-coverage.md`
+  - Updated `docs/frontend-progress.md`
+
+### Known Issues & Remaining Tasks
+
+- Maven build/test suite (`mvn test`) and live browser E2E against PostgreSQL were **not executed** per project working rules.
+- `PatientPrescriptionHistoryServiceTest` should be run with `mvn test` once authorized.

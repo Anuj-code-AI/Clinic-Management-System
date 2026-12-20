@@ -23,12 +23,19 @@
   const dashboardAlert = document.getElementById("dashboard-alert");
 
   // Tabs
-  const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+  const tabBtns = Array.from(document.querySelectorAll(".sidebar-nav-btn[data-tab]"));
   const tabPanels = {
     queue: document.getElementById("tab-queue"),
     walkin: document.getElementById("tab-walkin"),
     patients: document.getElementById("tab-patients"),
   };
+
+  // KPIs
+  const kpiReserved = document.getElementById("staff-kpi-reserved");
+  const kpiWaiting = document.getElementById("staff-kpi-waiting");
+  const kpiInConsult = document.getElementById("staff-kpi-in-consult");
+  const kpiLastToken = document.getElementById("staff-kpi-last-token");
+  const queueGotoWalkinBtn = document.getElementById("queue-goto-walkin-btn");
 
   // Queue elements
   const queueDateInput = document.getElementById("queue-date");
@@ -154,19 +161,45 @@
   }
 
   // Tab switching
-  tabBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      activeTab = btn.dataset.tab;
-      tabBtns.forEach((b) => b.classList.toggle("active", b === btn));
-      Object.entries(tabPanels).forEach(([key, panel]) => {
-        panel.hidden = key !== activeTab;
-      });
-      if (activeTab === "queue") loadQueue();
-      if (activeTab === "patients") loadPatients();
+  function switchTab(tabName) {
+    activeTab = tabName;
+    tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+    Object.entries(tabPanels).forEach(([key, panel]) => {
+      panel.hidden = key !== tabName;
     });
+    if (tabName === "queue") loadQueue();
+    if (tabName === "patients") loadPatients();
+  }
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  if (queueGotoWalkinBtn) {
+    queueGotoWalkinBtn.addEventListener("click", () => switchTab("walkin"));
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && activeTab === "queue" && !dashboard.hidden) {
+      loadQueue({ silent: true });
+    }
   });
 
   // Queue loading
+  async function loadQueueCounter(dateStr) {
+    if (!kpiLastToken) return;
+    if (!dateStr) {
+      kpiLastToken.textContent = "—";
+      return;
+    }
+    try {
+      const counter = await api.get(`/api/v1/queue-counters/${encodeURIComponent(dateStr)}`);
+      kpiLastToken.textContent = counter?.lastAllocatedNumber != null ? `#${counter.lastAllocatedNumber}` : "0";
+    } catch {
+      kpiLastToken.textContent = "—";
+    }
+  }
+
   async function loadQueue({ silent = false } = {}) {
     if (!silent) {
       queueState.textContent = "Loading queue...";
@@ -174,20 +207,27 @@
       queueTableWrap.hidden = true;
     }
 
+    const selectedDate = queueDateInput.value || api.getTodayIST();
     const params = new URLSearchParams({
       page: "0",
       size: "50",
       sort: "queueNumber,asc",
     });
-    if (queueDateInput.value) params.set("date", queueDateInput.value);
+    if (selectedDate) params.set("date", selectedDate);
     if (queueStatusFilter.value) params.set("status", queueStatusFilter.value);
     if (queueSourceFilter.value) params.set("source", queueSourceFilter.value);
     if (queueSearchInput.value.trim()) params.set("search", queueSearchInput.value.trim());
+
+    loadQueueCounter(selectedDate);
 
     try {
       const pageData = await api.get(`/api/v1/queue?${params.toString()}`);
       const items = Array.isArray(pageData?.content) ? pageData.content : [];
       queueLastUpdated.textContent = `Updated ${api.formatDateTimeIST(new Date().toISOString())}`;
+
+      if (kpiReserved) kpiReserved.textContent = String(items.filter((e) => e.status === "RESERVED").length);
+      if (kpiWaiting) kpiWaiting.textContent = String(items.filter((e) => e.status === "WAITING").length);
+      if (kpiInConsult) kpiInConsult.textContent = String(items.filter((e) => e.status === "IN_CONSULTATION").length);
 
       if (items.length === 0) {
         queueState.textContent = "No queue entries match the current filters.";

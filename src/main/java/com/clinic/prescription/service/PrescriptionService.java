@@ -5,6 +5,8 @@ import com.clinic.prescription.dto.request.CreatePrescriptionRequest;
 import com.clinic.prescription.dto.response.PrescriptionResponse;
 import com.clinic.security.CustomUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.UUID;
 
@@ -19,6 +21,8 @@ public interface PrescriptionService {
     PrescriptionResponse getById(UUID id);
 
     PrescriptionResponse getByQueueEntryId(UUID queueEntryId);
+
+    Page<PrescriptionResponse> getByPatientId(UUID patientId, Pageable pageable);
 
     PrescriptionResponse addItem(
             UUID prescriptionId,
