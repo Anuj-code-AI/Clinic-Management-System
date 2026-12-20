@@ -14,7 +14,7 @@ import { qs, qsa, scrollToSection } from './utils.js';
 export const PLACEHOLDER_TREATMENTS = {
   abhyanga: {
     name: 'Abhyanga',
-    image: './assets/images/treatment-herbal-oil.jpg',
+    image: '/landing-ui/assets/images/treatment-herbal-oil.jpg',
     alt: 'Editorial visual of traditional Ayurvedic herbal oil preparation (placeholder for Abhyanga)',
     overview:
       'Traditional Ayurvedic oil application procedure. Suitability and approach are determined during consultation.',
@@ -23,7 +23,7 @@ export const PLACEHOLDER_TREATMENTS = {
   },
   shirodhara: {
     name: 'Shirodhara',
-    image: './assets/images/treatment-panchakarma-room.jpg',
+    image: '/landing-ui/assets/images/treatment-panchakarma-room.jpg',
     alt: 'Editorial visual of a calm Ayurvedic therapy room (placeholder for Shirodhara)',
     overview:
       'Classical gentle oil-pouring therapy. Selected based on individual Ayurvedic assessment.',
@@ -32,7 +32,7 @@ export const PLACEHOLDER_TREATMENTS = {
   },
   swedana: {
     name: 'Swedana',
-    image: './assets/images/treatment-herbs.jpg',
+    image: '/landing-ui/assets/images/treatment-herbs.jpg',
     alt: 'Editorial visual of natural Ayurvedic herbs and botanical ingredients (placeholder for Swedana)',
     overview:
       'Traditional herbal steam procedure. Administered only when indicated after physician evaluation.',
@@ -41,7 +41,7 @@ export const PLACEHOLDER_TREATMENTS = {
   },
   vamana: {
     name: 'Vamana',
-    image: './assets/images/hero-ayurveda.jpg',
+    image: '/landing-ui/assets/images/hero-ayurveda.jpg',
     alt: 'Editorial visual of brass Ayurvedic vessels and natural herbs (placeholder for Vamana)',
     overview:
       'Classical Panchakarma procedure placeholder. Planned and supervised solely through clinical consultation.',
@@ -50,7 +50,7 @@ export const PLACEHOLDER_TREATMENTS = {
   },
   virechana: {
     name: 'Virechana',
-    image: './assets/images/about-clinic-placeholder.jpg',
+    image: '/landing-ui/assets/images/about-clinic-placeholder.jpg',
     alt: 'Editorial visual of a calm Ayurvedic consultation space (placeholder for Virechana)',
     overview:
       'Classical Panchakarma procedure placeholder. Suitability is assessed individually prior to scheduling.',
@@ -59,7 +59,7 @@ export const PLACEHOLDER_TREATMENTS = {
   },
   basti: {
     name: 'Basti',
-    image: './assets/images/treatment-herbal-oil.jpg',
+    image: '/landing-ui/assets/images/treatment-herbal-oil.jpg',
     alt: 'Editorial visual of Ayurvedic oil preparations (placeholder for Basti)',
     overview:
       'Traditional medicated enema therapy placeholder. Guided by physician evaluation and patient needs.',
@@ -68,7 +68,7 @@ export const PLACEHOLDER_TREATMENTS = {
   },
   nasya: {
     name: 'Nasya',
-    image: './assets/images/treatment-herbs.jpg',
+    image: '/landing-ui/assets/images/treatment-herbs.jpg',
     alt: 'Editorial visual of Ayurvedic botanical ingredients (placeholder for Nasya)',
     overview:
       'Classical nasal administration procedure placeholder. Recommended only after clinical consultation.',
@@ -77,7 +77,7 @@ export const PLACEHOLDER_TREATMENTS = {
   },
   raktamokshana: {
     name: 'Raktamokshana',
-    image: './assets/images/treatment-panchakarma-room.jpg',
+    image: '/landing-ui/assets/images/treatment-panchakarma-room.jpg',
     alt: 'Editorial visual of a hygienic Ayurvedic therapy environment (placeholder for Raktamokshana)',
     overview:
       'Classical Ayurvedic procedure placeholder. Considered strictly on individual physician assessment.',

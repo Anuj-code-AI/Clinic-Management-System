@@ -105,9 +105,9 @@ public class SecurityConfig {
                             "/admin",
                             "/favicon.ico",
                             "/css/**",
-                            "/js/**"
+                            "/js/**",
+                            "/landing-ui/**"
                     ).permitAll();
-
                     auth.requestMatchers("/api/**").authenticated();
 
                     auth.anyRequest().permitAll();
@@ -118,6 +118,7 @@ public class SecurityConfig {
                                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
                         )
                 )
+
 
                 .addFilterBefore(
                         jwtFilter,

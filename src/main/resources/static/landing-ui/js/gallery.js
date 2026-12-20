@@ -37,7 +37,7 @@ export const GALLERY_ITEMS = [
     title: 'Consultation Room',
     subtitle: 'Placeholder — replace with clinic photo',
     isPlaceholder: false,
-    image: './assets/images/about-clinic-placeholder.jpg',
+    image: '/landing-ui/assets/images/about-clinic-placeholder.jpg',
     alt: 'Editorial visual representing a calm Ayurvedic consultation room (placeholder, replace with authentic clinic photo)',
   },
   {
@@ -45,7 +45,7 @@ export const GALLERY_ITEMS = [
     title: 'Panchakarma Treatment Room',
     subtitle: 'Placeholder — replace with clinic photo',
     isPlaceholder: false,
-    image: './assets/images/treatment-panchakarma-room.jpg',
+    image: '/landing-ui/assets/images/treatment-panchakarma-room.jpg',
     alt: 'Editorial visual representing a traditional Panchakarma treatment room (placeholder, replace with authentic clinic photo)',
   },
   {
@@ -53,7 +53,7 @@ export const GALLERY_ITEMS = [
     title: 'Ayurvedic Therapy Setup',
     subtitle: 'Placeholder — replace with clinic photo',
     isPlaceholder: false,
-    image: './assets/images/hero-ayurveda.jpg',
+    image: '/landing-ui/assets/images/hero-ayurveda.jpg',
     alt: 'Editorial visual of hammered brass Ayurvedic vessels and natural herbs (placeholder, replace with authentic clinic photo)',
   },
   {
@@ -61,7 +61,7 @@ export const GALLERY_ITEMS = [
     title: 'Herbal Ingredients & Preparations',
     subtitle: 'Placeholder — replace with clinic photo',
     isPlaceholder: false,
-    image: './assets/images/treatment-herbal-oil.jpg',
+    image: '/landing-ui/assets/images/treatment-herbal-oil.jpg',
     alt: 'Editorial visual of traditional Ayurvedic herbal oil preparations (placeholder, replace with authentic clinic photo)',
   },
 ];

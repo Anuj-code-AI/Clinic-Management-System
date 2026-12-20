@@ -1,7 +1,7 @@
 /**
  * Keshar Ayurved — Main Frontend Entry Point
  * Phase 08: Initializes Lucide icons, Navbar/Mobile Drawer, Treatment Modal,
- * Gallery Lightbox, Appointment Booking & Mock OTP UI, dynamic footer year,
+ * Gallery Lightbox, dynamic footer year,
  * and Phase 02–08 GSAP animations.
  */
 
@@ -9,7 +9,6 @@ import { onReady, initIcons, qs } from './utils.js';
 import { initNavbar } from './navbar.js';
 import { initTreatments } from './treatments.js';
 import { initGallery } from './gallery.js';
-import { initAppointmentForm } from './appointment.js';
 import {
   initHeroAnimations,
   initAboutAndDoctorAnimations,
@@ -26,7 +25,6 @@ onReady(() => {
   initNavbar();
   initTreatments();
   initGallery();
-  initAppointmentForm();
 
   // Dynamic current year in footer copyright notice
   const footerYear = qs('#footer-year');
