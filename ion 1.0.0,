@@ -1,0 +1,495 @@
+[1mdiff --git a/src/main/java/com/clinic/ClinicApplication.java b/src/main/java/com/clinic/ClinicApplication.java[m
+[1mdeleted file mode 100644[m
+[1mindex 857dd57..0000000[m
+[1m--- a/src/main/java/com/clinic/ClinicApplication.java[m
+[1m+++ /dev/null[m
+[36m@@ -1,18 +0,0 @@[m
+[31m-package com.clinic;[m
+[31m-[m
+[31m-import org.springframework.boot.SpringApplication;[m
+[31m-import org.springframework.boot.autoconfigure.SpringBootApplication;[m
+[31m-import org.springframework.boot.context.properties.ConfigurationPropertiesScan;[m
+[31m-import org.springframework.scheduling.annotation.EnableScheduling;[m
+[31m-[m
+[31m-import java.util.TimeZone;[m
+[31m-[m
+[31m-@ConfigurationPropertiesScan[m
+[31m-@SpringBootApplication[m
+[31m-@EnableScheduling[m
+[31m-public class ClinicApplication {[m
+[31m-    public static void main(String[] args) {[m
+[31m-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));[m
+[31m-        SpringApplication.run(ClinicApplication.class, args);[m
+[31m-    }[m
+[31m-}[m
+\ No newline at end of file[m
+[1mdiff --git a/src/main/java/com/clinic/appointment/mapper/AppointmentMapper.java b/src/main/java/com/clinic/appointment/mapper/AppointmentMapper.java[m
+[1mdeleted file mode 100644[m
+[1mindex ccf0339..0000000[m
+[1m--- a/src/main/java/com/clinic/appointment/mapper/AppointmentMapper.java[m
+[1m+++ /dev/null[m
+[36m@@ -1,4 +0,0 @@[m
+[31m-package com.clinic.appointment.mapper;[m
+[31m-[m
+[31m-public class AppointmentMapper {[m
+[31m-}[m
+[1mdiff --git a/src/main/java/com/clinic/appointment/model/entity/Appointment.java b/src/main/java/com/clinic/appointment/model/entity/Appointment.java[m
+[1mdeleted file mode 100644[m
+[1mindex b0dd385..0000000[m
+[1m--- a/src/main/java/com/clinic/appointment/model/entity/Appointment.java[m
+[1m+++ /dev/null[m
+[36m@@ -1,137 +0,0 @@[m
+[31m-package com.clinic.appointment.model.entity;[m
+[31m-[m
+[31m-import com.clinic.appointment.model.enums.AppointmentSource;[m
+[31m-import com.clinic.appointment.model.enums.AppointmentStatus;[m
+[31m-import com.clinic.exception.exceptions.ResourceConflictException;[m
+[31m-import com.clinic.model.entity.Patient;[m
+[31m-import jakarta.persistence.*;[m
+[31m-import lombok.AccessLevel;[m
+[31m-import lombok.Getter;[m
+[31m-import lombok.NoArgsConstructor;[m
+[31m-[m
+[31m-import java.time.Instant;[m
+[31m-import java.time.LocalDate;[m
+[31m-import java.time.LocalTime;[m
+[31m-import java.util.UUID;[m
+[31m-[m
+[31m-@Entity[m
+[31m-@Table([m
+[31m-        name = "appointments",[m
+[31m-        indexes = {[m
+[31m-                @Index(name = "idx_appointments_patient_id", columnList = "patient_id"),[m
+[31m-                @Index(name = "idx_appointments_date_status", columnList = "appointment_date, status")[m
+[31m-        }[m
+[31m-)[m
+[31m-@Getter[m
+[31m-@NoArgsConstructor(access = AccessLevel.PROTECTED)[m
+[31m-public class Appointment {[m
+[31m-[m
+[31m-    @Id[m
+[31m-    @GeneratedValue(strategy = GenerationType.UUID)[m
+[31m-    private UUID id;[m
+[31m-[m
+[31m-    @ManyToOne(fetch = FetchType.LAZY, optional = false)[m
+[31m-    @JoinColumn(name = "patient_id", nullable = false)[m
+[31m-    private Patient patient;[m
+[31m-[m
+[31m-    @Column(name = "appointment_date", nullable = false)[m
+[31m-    private LocalDate appointmentDate;[m
+[31m-[m
+[31m-    @Column(name = "start_time", nullable = false)[m
+[31m-    private LocalTime startTime;[m
+[31m-[m
+[31m-    @Column(name = "end_time", nullable = false)[m
+[31m-    private LocalTime endTime;[m
+[31m-[m
+[31m-    @Enumerated(EnumType.STRING)[m
+[31m-    @Column(name = "status", nullable = false, length = 30)[m
+[31m-    private AppointmentStatus status;[m
+[31m-[m
+[31m-    @Enumerated(EnumType.STRING)[m
+[31m-    @Column(name = "source", nullable = false, length = 20)[m
+[31m-    private AppointmentSource source;[m
+[31m-[m
+[31m-    @Column(name = "booking_reference", nullable = false, unique = true, length = 40)[m
+[31m-    private String bookingReference;[m
+[31m-[m
+[31m-    @Column(name = "created_at", nullable = false, updatable = false)[m
+[31m-    private Instant createdAt;[m
+[31m-[m
+[31m-    @Column(name = "updated_at", nullable = false)[m
+[31m-    private Instant updatedAt;[m
+[31m-[m
+[31m-    @PrePersist[m
+[31m-    protected void onCreate() {[m
+[31m-        Instant now = Instant.now();[m
+[31m-        createdAt = now;[m
+[31m-        updatedAt = now;[m
+[31m-    }[m
+[31m-[m
+[31m-    @PreUpdate[m
+[31m-    protected void onUpdate() {[m
+[31m-        updatedAt = Instant.now();[m
+[31m-    }[m
+[31m-[m
+[31m-    public static Appointment create([m
+[31m-            Patient patient,[m
+[31m-            LocalDate appointmentDate,[m
+[31m-            LocalTime startTime,[m
+[31m-            LocalTime endTime,[m
+[31m-            AppointmentSource source,[m
+[31m-            String bookingReference[m
+[31m-    ) {[m
+[31m-        Appointment appointment = new Appointment();[m
+[31m-        appointment.patient = patient;[m
+[31m-        appointment.appointmentDate = appointmentDate;[m
+[31m-        appointment.startTime = startTime;[m
+[31m-        appointment.endTime = endTime;[m
+[31m-        appointment.source = source;[m
+[31m-        appointment.bookingReference = bookingReference;[m
+[31m-        appointment.status = AppointmentStatus.BOOKED;[m
+[31m-        return appointment;[m
+[31m-    }[m
+[31m-[m
+[31m-    public void markCheckedIn() {[m
+[31m-        if (status != AppointmentStatus.BOOKED[m
+[31m-                && status != AppointmentStatus.CONFIRMED) {[m
+[31m-            throw new ResourceConflictException([m
+[31m-                    "Appointment cannot be checked in"[m
+[31m-            );[m
+[31m-        }[m
+[31m-[m
+[31m-        status = AppointmentStatus.CHECKED_IN;[m
+[31m-    }[m
+[31m-[m
+[31m-    public void complete() {[m
+[31m-        if (status != AppointmentStatus.CHECKED_IN) {[m
+[31m-            throw new ResourceConflictException([m
+[31m-                    "Appointment must be checked in before completion"[m
+[31m-            );[m
+[31m-        }[m
+[31m-[m
+[31m-        status = AppointmentStatus.COMPLETED;[m
+[31m-    }[m
+[31m-[m
+[31m-    public void markNoShow() {[m
+[31m-        if (status != AppointmentStatus.BOOKED[m
+[31m-                && status != AppointmentStatus.CONFIRMED) {[m
+[31m-            throw new ResourceConflictException([m
+[31m-                    "Appointment cannot be marked as no-show"[m
+[31m-            );[m
+[31m-        }[m
+[31m-[m
+[31m-        status = AppointmentStatus.NO_SHOW;[m
+[31m-    }[m
+[31m-[m
+[31m-    public void cancel() {[m
+[31m-        if (status == AppointmentStatus.COMPLETED[m
+[31m-                || status == AppointmentStatus.CANCELLED[m
+[31m-                || status == AppointmentStatus.NO_SHOW) {[m
+[31m-            throw new ResourceConflictException([m
+[31m-                    "Appointment cannot be cancelled"[m
+[31m-            );[m
+[31m-        }[m
+[31m-[m
+[31m-        status = AppointmentStatus.CANCELLED;[m
+[31m-    }[m
+[31m-}[m
+[1mdiff --git a/src/main/java/com/clinic/appointment/model/enums/AppointmentSource.java b/src/main/java/com/clinic/appointment/model/enums/AppointmentSource.java[m
+[1mdeleted file mode 100644[m
+[1mindex 98786ff..0000000[m
+[1m--- a/src/main/java/com/clinic/appointment/model/enums/AppointmentSource.java[m
+[1m+++ /dev/null[m
+[36m@@ -1,6 +0,0 @@[m
+[31m-package com.clinic.appointment.model.enums;[m
+[31m-[m
+[31m-public enum AppointmentSource {[m
+[31m-    ONLINE,[m
+[31m-    STAFF[m
+[31m-}[m
+[1mdiff --git a/src/main/java/com/clinic/appointment/model/enums/AppointmentStatus.java b/src/main/java/com/clinic/appointment/model/enums/AppointmentStatus.java[m
+[1mdeleted file mode 100644[m
+[1mindex 5f58d5e..0000000[m
+[1m--- a/src/main/java/com/clinic/appointment/model/enums/AppointmentStatus.java[m
+[1m+++ /dev/null[m
+[36m@@ -1,10 +0,0 @@[m
+[31m-package com.clinic.appointment.model.enums;[m
+[31m-[m
+[31m-public enum AppointmentStatus {[m
+[31m-    BOOKED,[m
+[31m-    CONFIRMED,[m
+[31m-    CHECKED_IN,[m
+[31m-    COMPLETED,[m
+[31m-    CANCELLED,[m
+[31m-    NO_SHOW[m
+[31m-}[m
+\ No newline at end of file[m
+[1mdiff --git a/src/main/java/com/clinic/appointment/repository/AppointmentRepository.java b/src/main/java/com/clinic/appointment/repository/AppointmentRepository.java[m
+[1mdeleted file mode 100644[m
+[1mindex 7423663..0000000[m
+[1m--- a/src/main/java/com/clinic/appointment/repository/AppointmentRepository.java[m
+[1m+++ /dev/null[m
+[36m@@ -1,34 +0,0 @@[m
+[31m-package com.clinic.appointment.repository;[m
+[31m-[m
+[31m-import com.clinic.appointment.model.entity.Appointment;[m
+[31m-import com.clinic.appointment.model.enums.AppointmentStatus;[m
+[31m-import org.springframework.data.jpa.repository.JpaRepository;[m
+[31m-import org.springframework.data.jpa.repository.Query;[m
+[31m-import org.springframework.data.repository.query.Param;[m
+[31m-[m
+[31m-import java.time.LocalDate;[m
+[31m-import java.time.LocalTime;[m
+[31m-import java.util.Collection;[m
+[31m-import java.util.List;[m
+[31m-import java.util.UUID;[m
+[31m-[m
+[31m-public interface AppointmentRepository[m
+[31m-        extends JpaRepository<Appointment, UUID> {[m
+[31m-[m
+[31m-    @Query("""[m
+[31m-        SELECT a.startTime[m
+[31m-        FROM Appointment a[m
+[31m-        WHERE a.appointmentDate = :date[m
+[31m-          AND a.status IN :statuses[m
+[31m-    """)[m
+[31m-    List<LocalTime> findOccupiedStartTimes([m
+[31m-            @Param("date") LocalDate date,[m
+[31m-            @Param("statuses") Collection<AppointmentStatus> statuses[m
+[31m-    );[m
+[31m-[m
+[31m-    boolean existsByAppointmentDateAndStartTimeAndStatusIn([m
+[31m-            LocalDate appointmentDate,[m
+[31m-            LocalTime startTime,[m
+[31m-            Collection<AppointmentStatus> statuses[m
+[31m-    );[m
+[31m-}[m
+[1mdiff --git a/src/main/java/com/clinic/appointment/service/AppointmentAvailabilityService.java b/src/main/java/com/clinic/appointment/service/AppointmentAvailabilityService.java[m
+[1mdeleted file mode 100644[m
+[1mindex 8b28166..0000000[m
+[1m--- a/src/main/java/com/clinic/appointment/service/AppointmentAvailabilityService.java[m
+[1m+++ /dev/null[m
+[36m@@ -1,10 +0,0 @@[m
+[31m-package com.clinic.appointment.service;[m
+[31m-[m
+[31m-import com.clinic.booking.dto.response.AvailableSlotsResponse;[m
+[31m-[m
+[31m-import java.time.LocalDate;[m
+[31m-[m
+[31m-public interface AppointmentAvailabilityService {[m
+[31m-[m
+[31m-    AvailableSlotsResponse getAvailableSlots(LocalDate date);[m
+[31m-}[m
+[1mdiff --git a/src/main/java/com/clinic/appointment/service/AppointmentAvailabilityServiceImpl.java b/src/main/java/com/clinic/appointment/service/AppointmentAvailabilityServiceImpl.java[m
+[1mdeleted file mode 100644[m
+[1mindex 16f0af1..0000000[m
+[1m--- a/src/main/java/com/clinic/appointment/service/AppointmentAvailabilityServiceImpl.java[m
+[1m+++ /dev/null[m
+[36m@@ -1,159 +0,0 @@[m
+[31m-package com.clinic.appointment.service;[m
+[31m-[m
+[31m-import com.clinic.appointment.model.enums.AppointmentStatus;[m
+[31m-import com.clinic.appointment.repository.AppointmentRepository;[m
+[31m-import com.clinic.booking.config.BookingProperties;[m
+[31m-import com.clinic.booking.dto.response.AvailableSlotResponse;[m
+[31m-import com.clinic.booking.dto.response.AvailableSlotsResponse;[m
+[31m-import com.clinic.common.time.TimeProvider;[m
+[31m-import com.clinic.exception.exceptions.ApiException;[m
+[31m-import com.clinic.model.entity.DoctorAvailability;[m
+[31m-import com.clinic.repository.DoctorAvailabilityRepository;[m
+[31m-import lombok.RequiredArgsConstructor;[m
+[31m-import org.springframework.http.HttpStatus;[m
+[31m-import org.springframework.stereotype.Service;[m
+[31m-import org.springframework.transaction.annotation.Transactional;[m
+[31m-[m
+[31m-import java.time.DayOfWeek;[m
+[31m-import java.time.LocalDate;[m
+[31m-import java.time.LocalTime;[m
+[31m-import java.time.ZoneId;[m
+[31m-import java.util.EnumSet;[m
+[31m-import java.util.List;[m
+[31m-import java.util.Set;[m
+[31m-[m
+[31m-@Service[m
+[31m-@RequiredArgsConstructor[m
+[31m-@Transactional(readOnly = true)[m
+[31m-public class AppointmentAvailabilityServiceImpl[m
+[31m-        implements AppointmentAvailabilityService {[m
+[31m-[m
+[31m-    private static final Set<AppointmentStatus> OCCUPYING_STATUSES =[m
+[31m-            EnumSet.of([m
+[31m-                    AppointmentStatus.BOOKED,[m
+[31m-                    AppointmentStatus.CONFIRMED,[m
+[31m-                    AppointmentStatus.CHECKED_IN[m
+[31m-            );[m
+[31m-[m
+[31m-    private final AppointmentRepository appointmentRepository;[m
+[31m-    private final DoctorAvailabilityRepository availabilityRepository;[m
+[31m-    private final BookingProperties bookingProperties;[m
+[31m-    private final TimeProvider timeProvider;[m
+[31m-[m
+[31m-    @Override[m
+[31m-    public AvailableSlotsResponse getAvailableSlots(LocalDate date) {[m
+[31m-[m
+[31m-        validateBookingDate(date);[m
+[31m-[m
+[31m-        ZoneId clinicZone = timeProvider.zoneId();[m
+[31m-[m
+[31m-        LocalDate today = timeProvider.today();[m
+[31m-        LocalTime currentTime = timeProvider.currentTime();[m
+[31m-[m
+[31m-        DayOfWeek dayOfWeek = date.getDayOfWeek();[m
+[31m-[m
+[31m-        List<DoctorAvailability> workingPeriods =[m
+[31m-                availabilityRepository[m
+[31m-                        .findAllByDayOfWeekAndActiveTrueOrderByStartTimeAsc([m
+[31m-                                dayOfWeek[m
+[31m-                        );[m
+[31m-[m
+[31m-        List<LocalTime> occupiedStartTimes =[m
+[31m-                appointmentRepository.findOccupiedStartTimes([m
+[31m-                        date,[m
+[31m-                        OCCUPYING_STATUSES[m
+[31m-                );[m
+[31m-[m
+[31m-        List<AvailableSlotResponse> slots = workingPeriods.stream()[m
+[31m-                .flatMap(period -> generateSlots([m
+[31m-                        period,[m
+[31m-                        date,[m
+[31m-                        today,[m
+[31m-                        currentTime,[m
+[31m-                        occupiedStartTimes[m
+[31m-                ).stream())[m
+[31m-                .toList();[m
+[31m-[m
+[31m-        return new AvailableSlotsResponse([m
+[31m-                date,[m
+[31m-                clinicZone.getId(),[m
+[31m-                bookingProperties.slotDurationMinutes(),[m
+[31m-                slots[m
+[31m-        );[m
+[31m-    }[m
+[31m-[m
+[31m-    private List<AvailableSlotResponse> generateSlots([m
+[31m-            DoctorAvailability period,[m
+[31m-            LocalDate requestedDate,[m
+[31m-            LocalDate today,[m
+[31m-            LocalTime currentTime,[m
+[31m-            List<LocalTime> occupiedStartTimes[m
+[31m-    ) {[m
+[31m-[m
+[31m-        int duration = bookingProperties.slotDurationMinutes();[m
+[31m-[m
+[31m-        LocalTime slotStart = period.getStartTime();[m
+[31m-[m
+[31m-        List<AvailableSlotResponse> availableSlots =[m
+[31m-                new java.util.ArrayList<>();[m
+[31m-[m
+[31m-        while (true) {[m
+[31m-[m
+[31m-            LocalTime slotEnd = slotStart.plusMinutes(duration);[m
+[31m-[m
+[31m-            // Slot must fit completely inside the working period.[m
+[31m-            if (slotEnd.isAfter(period.getEndTime())) {[m
+[31m-                break;[m
+[31m-            }[m
+[31m-[m
+[31m-            // Do not show slots that have already started.[m
+[31m-            boolean isFutureSlot = !requestedDate.equals(today)[m
+[31m-                    || slotStart.isAfter(currentTime);[m
+[31m-[m
+[31m-            boolean isOccupied = occupiedStartTimes.contains(slotStart);[m
+[31m-[m
+[31m-            if (isFutureSlot && !isOccupied) {[m
+[31m-                availableSlots.add([m
+[31m-                        new AvailableSlotResponse(slotStart, slotEnd)[m
+[31m-                );[m
+[31m-            }[m
+[31m-[m
+[31m-            slotStart = slotEnd;[m
+[31m-        }[m
+[31m-[m
+[31m-        return availableSlots;[m
+[31m-    }[m
+[31m-[m
+[31m-    private void validateBookingDate(LocalDate date) {[m
+[31m-[m
+[31m-        if (date == null) {[m
+[31m-            throw new ApiException([m
+[31m-                    HttpStatus.BAD_REQUEST,[m
+[31m-                    "BOOKING_DATE_REQUIRED",[m
+[31m-                    "Appointment date is required."[m
+[31m-            );[m
+[31m-        }[m
+[31m-[m
+[31m-        LocalDate today = timeProvider.today();[m
+[31m-[m
+[31m-        LocalDate maximumDate = today.plusDays([m
+[31m-                bookingProperties.advanceBookingDays()[m
+[31m-        );[m
+[31m-[m
+[31m-        if (date.isBefore(today)) {[m
+[31m-            throw new ApiException([m
+[31m-                    HttpStatus.BAD_REQUEST,[m
+[31m-                    "PAST_BOOKING_DATE",[m
+[31m-                    "Appointments cannot be booked for past dates."[m
+[31m-            );[m
+[31m-        }[m
+[31m-[m
+[31m-        if (date.isAfter(maximumDate)) {[m
+[31m-            throw new ApiException([m
+[31m-                    HttpStatus.BAD_REQUEST,[m
+[31m-                    "BOOKING_WINDOW_EXCEEDED",[m
+[31m-                    "Appointment date exceeds the advance booking window."[m
+[31m-            );[m
+[31m-        }[m
+[31m-    }[m
+[31m-}[m
+\ No newline at end of file[m
+[1mdiff --git a/src/main/java/com/clinic/booking/config/BookingProperties.java b/src/main/java/com/clinic/booking/config/BookingProperties.java[m
+[1mdeleted file mode 100644[m
+[1mindex c9172e1..0000000[m
+[1m--- a/src/main/java/com/clinic/booking/config/BookingProperties.java[m
+[1m+++ /dev/null[m
+[36m@@ -1,30 +0,0 @@[m
+[31m-package com.clinic.booking.config;[m
+[31m-[m
+[31m-import jakarta.validation.constraints.Max;[m
+[31m-import jakarta.validation.constraints.Min;[m
+[31m-import jakarta.validation.constraints.NotBlank;[m
+[31m-import org.springframework.boot.context.properties.ConfigurationProperties;[m
+[31m-import org.springframework.validation.annotation.Validated;[m
+[31m-[m
+[31m-import java.time.ZoneId;[m
+[31m-[m
+[31m-@ConfigurationProperties(prefix = "app.booking")[m
+[31m-@Validated[m
+[31m-public record BookingProperties([m
+[31m-[m
+[31m-        @NotBlank[m
+[31m-        String timezone,[m
+[31m-[m
+[31m-        @Min(1)[m
+[31m-        @Max(365)[m
+[31m-        int advanceBookingDays,[m
+[31m-[m
+[31m-        @Min(5)[m
+[31m-        @Max(120)[m
+[31m-        int slotDurationMinutes[m
+[31m-[m
+[31m-) {[m
+[31m-    public ZoneId zoneId() {[m
+[31m-        return ZoneId.of(timezone);[m
+[31m-    }[m
+[31m-}[m
+[1mdiff --git a/src/main/java/com/clinic/booking/controller/BookingAvailabilityController.java b/src/main/java/com/clinic/booking/controller/BookingAvailabilityController.java[m
+[1mdeleted file mode 100644[m
+[1mindex 7f68e19..0000000[m
+[1m--- a/src/main/java/com/clinic/booking/controller/BookingAvailabilityController.java[m
+[1m+++ /dev/null[m
+[36m@@ -1,41 +0,0 @@[m
+[31m-package com.clinic.booking.controller;[m
+[31m-[m
+[31m-import com.clinic.appointment.service.AppointmentAvailabilityService;[m
+[31m-import com.clinic.booking.dto.response.AvailableSlotsResponse;[m
+[31m-import com.clinic.payload.ApiResponse;[m
+[31m-import jakarta.validation.constraints.NotNull;[m
+[31m-import lombok.RequiredArgsConstructor;[m
+[31m-import org.springframework.format.annotation.DateTimeFormat;[m
+[31m-import org.springframework.http.ResponseEntity;[m
+[31m-import org.springframework.validation.annotation.Validated;[m
+[31m-import org.springframework.web.bind.annotation.*;[m
+[31m-[m
+[31m-import java.time.LocalDate;[m
+[31m-[m
+[31m-@RestController[m
+[31m-@RequestMapping("/api/v1/booking/availability")[m
+[31m-@RequiredArgsConstructor[m
+[31m-@Validated[m
+[31m-public class BookingAvailabilityController {[m
+[31m-[m
+[31m-    private final AppointmentAvailabilityService availabilityService;[m
+[31m-[m
+[31m-    @GetMapping[m
+[31m-

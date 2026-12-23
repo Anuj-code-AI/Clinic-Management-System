@@ -27,10 +27,8 @@ public class StockController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','DOCTOR','STAFF')")
-    public ResponseEntity<ApiResponse<List<ItemResponse>>> list(
-            @RequestParam(required = false) String search) {
-        return ResponseEntity.ok(ApiResponse.success(
-                "Stock items retrieved", stock.list(search)));
+    public ResponseEntity<ApiResponse<List<ItemResponse>>> list() {
+        return ResponseEntity.ok(ApiResponse.success("Stock items retrieved", stock.list()));
     }
 
     @GetMapping("/low")

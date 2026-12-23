@@ -14,11 +14,6 @@ public interface StockItemRepository extends JpaRepository<StockItem, UUID> {
 
     List<StockItem> findByActiveTrueOrderByNameAsc();
 
-    @Query(value = "SELECT * FROM stock_items WHERE active = TRUE "
-            + "AND (:search IS NULL OR LOWER(name) LIKE LOWER(CONCAT('%', :search, '%'))) "
-            + "ORDER BY name ASC", nativeQuery = true)
-    List<StockItem> searchActive(@Param("search") String search);
-
     boolean existsByNameIgnoreCase(String name);
 
     @Query(value = "SELECT * FROM stock_items WHERE active = TRUE AND quantity_on_hand <= reorder_level ORDER BY name",

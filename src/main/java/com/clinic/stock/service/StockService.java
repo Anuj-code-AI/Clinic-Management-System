@@ -27,9 +27,8 @@ public class StockService {
     private final AuditLogService audit;
 
     @Transactional(readOnly = true)
-    public List<ItemResponse> list(String search) {
-        String normalized = search == null || search.isBlank() ? null : search.trim();
-        return items.searchActive(normalized).stream().map(this::toResponse).toList();
+    public List<ItemResponse> list() {
+        return items.findByActiveTrueOrderByNameAsc().stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)

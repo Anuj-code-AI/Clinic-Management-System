@@ -8,31 +8,53 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.HexFormat;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.UUID;
 
-/**
- * Per-IP sliding-window limiter for the sensitive endpoints. In memory, so it is per application
- * instance and resets on restart; fine for a single clinic server. Cloudflare rules sit in front of it.
- * The IP comes from ClientIpResolver, so trusted-proxy settings must be correct in production.
- */
+/** Distributed sliding-window limiter backed by Redis. */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    record Rule(String name, String method, String path, boolean prefix, int max, Duration window) {
-        boolean matches(HttpServletRequest r) {
-            if (!method.equals(r.getMethod())) return false;
-            String uri = r.getRequestURI();
+    private static final String LUA = """
+            local key = KEYS[1]
+            local now = tonumber(ARGV[1])
+            local window = tonumber(ARGV[2])
+            local max = tonumber(ARGV[3])
+            local member = ARGV[4]
+            local cutoff = now - window
+            redis.call('ZREMRANGEBYSCORE', key, '-inf', cutoff)
+            local count = redis.call('ZCARD', key)
+            if count >= max then
+              local oldest = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')
+              local retry = math.max(1, math.ceil((tonumber(oldest[2]) + window - now) / 1000))
+              redis.call('PEXPIRE', key, window)
+              return {0, retry}
+            end
+            redis.call('ZADD', key, now, member)
+            redis.call('PEXPIRE', key, window)
+            return {1, 0}
+            """;
+
+    private static final DefaultRedisScript<List> SCRIPT = new DefaultRedisScript<>(LUA, List.class);
+
+    private record Rule(String name, String method, String path, boolean prefix,
+                        int max, Duration window) {
+        boolean matches(HttpServletRequest request) {
+            if (!method.equals(request.getMethod())) return false;
+            String uri = request.getRequestURI();
             return prefix ? uri.startsWith(path) : uri.equals(path);
         }
     }
@@ -47,13 +69,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
             new Rule("rx-pdf", "GET", "/public/prescriptions/", true, 30, Duration.ofMinutes(1))
     );
 
-    private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
-    private final AtomicInteger calls = new AtomicInteger();
+    private final StringRedisTemplate redis;
     private final ClientIpResolver ipResolver;
     private final boolean enabled;
 
-    public RateLimitFilter(ClientIpResolver ipResolver,
+    public RateLimitFilter(StringRedisTemplate redis, ClientIpResolver ipResolver,
                            @Value("${app.rate-limit.enabled:true}") boolean enabled) {
+        this.redis = redis;
         this.ipResolver = ipResolver;
         this.enabled = enabled;
     }
@@ -69,15 +91,30 @@ public class RateLimitFilter extends OncePerRequestFilter {
         for (Rule rule : RULES) {
             if (!rule.matches(request)) continue;
             String ip = ipResolver.resolveClientIp(request);
-            long retryAfter = tryAcquire(rule.name() + "|" + (ip == null ? "unknown" : ip),
-                    rule.max(), rule.window());
-            if (retryAfter > 0) {
-                response.setStatus(429);
-                response.setHeader("Retry-After", String.valueOf(retryAfter));
-                response.setContentType("application/json");
-                response.getWriter().write(
-                        "{\"success\":false,\"message\":\"Too many requests. Please try again later.\","
-                                + "\"errorCode\":\"RATE_LIMITED\"}");
+            String identity = ip == null || ip.isBlank() ? "unknown" : sha256(ip);
+            String key = "clinic:ratelimit:v1:" + rule.name() + ":" + identity;
+            try {
+                List<?> result = redis.execute(SCRIPT, List.of(key),
+                        Long.toString(System.currentTimeMillis()),
+                        Long.toString(rule.window().toMillis()),
+                        Integer.toString(rule.max()), UUID.randomUUID().toString());
+                if (result == null || result.size() < 2) {
+                    serviceUnavailable(response);
+                    return;
+                }
+                long allowed = asLong(result.get(0));
+                long retryAfter = asLong(result.get(1));
+                if (allowed != 1L) {
+                    response.setStatus(HttpServletResponse.SC_TOO_MANY_REQUESTS);
+                    response.setHeader("Retry-After", Long.toString(Math.max(1, retryAfter)));
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                    response.getWriter().write("{\"success\":false,\"message\":\"Too many requests. Please try again later.\",\"errorCode\":\"RATE_LIMITED\"}");
+                    return;
+                }
+            } catch (RuntimeException ex) {
+                // Fail closed: Redis failure must not silently disable protection on sensitive routes.
+                serviceUnavailable(response);
                 return;
             }
             break;
@@ -85,29 +122,26 @@ public class RateLimitFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    /** Returns 0 if allowed, otherwise seconds until the oldest hit leaves the window. */
-    long tryAcquire(String key, int max, Duration window) {
-        long now = System.currentTimeMillis();
-        long cutoff = now - window.toMillis();
-        if (calls.incrementAndGet() % 1000 == 0) prune(now);
+    private static long asLong(Object value) {
+        if (value instanceof Number number) return number.longValue();
+        return Long.parseLong(value.toString());
+    }
 
-        Deque<Long> q = hits.computeIfAbsent(key, k -> new ArrayDeque<>());
-        synchronized (q) {
-            while (!q.isEmpty() && q.peekFirst() < cutoff) q.pollFirst();
-            if (q.size() >= max) {
-                return Math.max(1, (q.peekFirst() + window.toMillis() - now) / 1000 + 1);
-            }
-            q.addLast(now);
-            return 0;
+    private static String sha256(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }
     }
 
-    private void prune(long now) {
-        long longest = Duration.ofHours(1).toMillis();
-        hits.entrySet().removeIf(e -> {
-            synchronized (e.getValue()) {
-                return e.getValue().isEmpty() || e.getValue().peekLast() < now - longest;
-            }
-        });
+    private static void serviceUnavailable(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+        response.setHeader("Retry-After", "5");
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.getWriter().write("{\"success\":false,\"message\":\"Request protection is temporarily unavailable. Please retry shortly.\",\"errorCode\":\"RATE_LIMITER_UNAVAILABLE\"}");
     }
 }

@@ -1,4 +1,11 @@
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      timeout: 2s
+      connect-timeout: 2s
   datasource:
     # Remove default localhost/password fallbacks so prod fails fast if env vars are missing
     url: ${DB_URL}
@@ -51,3 +58,5 @@ app:
   proxy:
     trust-forwarded-headers: ${APP_TRUST_FORWARDED_HEADERS:false}
     trusted-proxies: ${APP_TRUSTED_PROXIES:}
+  rate-limit:
+    enabled: true
