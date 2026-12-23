@@ -14,12 +14,14 @@ public interface PatientService {
     PatientResponse createPatient(
             CreatePatientRequest request,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     );
 
     PatientResponse getPatient(
             UUID patientId,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     );
 
@@ -28,6 +30,7 @@ public interface PatientService {
             Boolean active,
             Pageable pageable,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     );
 
@@ -35,18 +38,21 @@ public interface PatientService {
             UUID patientId,
             UpdatePatientRequest request,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     );
 
     void deactivatePatient(
             UUID patientId,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     );
 
     void activatePatient(
             UUID patientId,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     );
 }

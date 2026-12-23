@@ -55,6 +55,11 @@ app:
   rate-limit:
     enabled: ${APP_RATE_LIMIT_ENABLED:true}
 
+  sse:
+    timeout-ms: ${APP_SSE_TIMEOUT_MS:1800000}
+    heartbeat-interval-ms: ${APP_SSE_HEARTBEAT_INTERVAL_MS:25000}
+    max-connections-per-role: ${APP_SSE_MAX_CONNECTIONS_PER_ROLE:100}
+
   bootstrap-admin:
     username: ${APP_BOOTSTRAP_ADMIN_USERNAME:}
     email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}

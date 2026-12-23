@@ -38,6 +38,7 @@ public class PatientConsentController {
                 patientId,
                 request,
                 principal.getId(),
+                principal.getUsername(),
                 clientIpResolver.resolveClientIp(httpRequest)
         );
 
@@ -57,6 +58,7 @@ public class PatientConsentController {
                 consentService.getConsentHistory(
                         patientId,
                         principal.getId(),
+                        principal.getUsername(),
                         clientIpResolver.resolveClientIp(httpRequest)
                 )
         ));
@@ -74,6 +76,7 @@ public class PatientConsentController {
                 consentService.getCurrentConsents(
                         patientId,
                         principal.getId(),
+                        principal.getUsername(),
                         clientIpResolver.resolveClientIp(httpRequest)
                 )
         ));

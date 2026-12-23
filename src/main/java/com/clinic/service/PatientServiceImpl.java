@@ -7,6 +7,10 @@ import com.clinic.dto.update.UpdatePatientRequest;
 import com.clinic.exception.exceptions.BusinessException;
 import com.clinic.exception.exceptions.ResourceNotFoundException;
 import com.clinic.mapper.PatientMapper;
+import com.clinic.notification.sse.SseAfterCommitPublisher;
+import com.clinic.notification.sse.SseEventType;
+import com.clinic.model.enums.Role;
+import java.util.Set;
 import com.clinic.model.entity.Patient;
 import com.clinic.repository.PatientRepository;
 import com.clinic.util.PatientAuditActions;
@@ -26,11 +30,13 @@ public class PatientServiceImpl implements PatientService {
     private final PatientRepository patientRepository;
     private final AuditLogService auditLogService;
     private final PatientMapper patientMapper;
+    private final SseAfterCommitPublisher ssePublisher;
 
     @Override
     public PatientResponse createPatient(
             CreatePatientRequest request,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     ) {
         Patient patient = Patient.create(
@@ -45,12 +51,13 @@ public class PatientServiceImpl implements PatientService {
         Patient saved = patientRepository.save(patient);
 
         auditLogService.recordBusinessEvent(
-                actorId, null,
+                actorId, actorUsername,
                 PatientAuditActions.PATIENT_CREATED,
                 "PATIENT", saved.getId().toString(),
                 ipAddress, "Patient record created"
         );
 
+        ssePublisher.publish(SseEventType.PATIENT_CREATED, saved.getId(), Set.of(Role.DOCTOR, Role.STAFF));
         return patientMapper.toResponse(saved);
     }
 
@@ -59,12 +66,13 @@ public class PatientServiceImpl implements PatientService {
     public PatientResponse getPatient(
             UUID patientId,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     ) {
         Patient patient = getPatientOrThrow(patientId);
 
         auditLogService.recordSecurityEvent(
-                actorId, null,
+                actorId, actorUsername,
                 PatientAuditActions.PATIENT_VIEWED,
                 "PATIENT", patientId.toString(),
                 ipAddress, "Patient record viewed"
@@ -80,6 +88,7 @@ public class PatientServiceImpl implements PatientService {
             Boolean active,
             Pageable pageable,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     ) {
         String searchPattern = (search == null || search.isBlank())
@@ -93,7 +102,7 @@ public class PatientServiceImpl implements PatientService {
         );
 
         auditLogService.recordSecurityEvent(
-                actorId, null,
+                actorId, actorUsername,
                 PatientAuditActions.PATIENT_SEARCHED,
                 "PATIENT", null,
                 ipAddress, "Patient records searched"
@@ -107,6 +116,7 @@ public class PatientServiceImpl implements PatientService {
             UUID patientId,
             UpdatePatientRequest request,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     ) {
         Patient patient = getPatientOrThrow(patientId);
@@ -125,12 +135,13 @@ public class PatientServiceImpl implements PatientService {
         Patient saved = patientRepository.save(patient);
 
         auditLogService.recordBusinessEvent(
-                actorId, null,
+                actorId, actorUsername,
                 PatientAuditActions.PATIENT_UPDATED,
                 "PATIENT", patientId.toString(),
                 ipAddress, "Patient details updated"
         );
 
+        ssePublisher.publish(SseEventType.PATIENT_UPDATED, saved.getId(), Set.of(Role.DOCTOR, Role.STAFF));
         return patientMapper.toResponse(saved);
     }
 
@@ -138,6 +149,7 @@ public class PatientServiceImpl implements PatientService {
     public void deactivatePatient(
             UUID patientId,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     ) {
         Patient patient = getPatientOrThrow(patientId);
@@ -150,17 +162,20 @@ public class PatientServiceImpl implements PatientService {
         patientRepository.save(patient);
 
         auditLogService.recordBusinessEvent(
-                actorId, null,
+                actorId, actorUsername,
                 PatientAuditActions.PATIENT_DEACTIVATED,
                 "PATIENT", patientId.toString(),
                 ipAddress, "Patient deactivated"
         );
+
+        ssePublisher.publish(SseEventType.PATIENT_DEACTIVATED, patientId, Set.of(Role.DOCTOR, Role.STAFF));
     }
 
     @Override
     public void activatePatient(
             UUID patientId,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     ) {
         Patient patient = getPatientOrThrow(patientId);
@@ -173,11 +188,13 @@ public class PatientServiceImpl implements PatientService {
         patientRepository.save(patient);
 
         auditLogService.recordBusinessEvent(
-                actorId, null,
+                actorId, actorUsername,
                 PatientAuditActions.PATIENT_ACTIVATED,
                 "PATIENT", patientId.toString(),
                 ipAddress, "Patient activated"
         );
+
+        ssePublisher.publish(SseEventType.PATIENT_ACTIVATED, patientId, Set.of(Role.DOCTOR, Role.STAFF));
     }
 
     private Patient getPatientOrThrow(UUID patientId) {

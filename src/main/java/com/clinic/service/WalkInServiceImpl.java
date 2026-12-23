@@ -14,6 +14,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.clinic.common.time.TimeProvider;
+import com.clinic.notification.sse.SseAfterCommitPublisher;
+import com.clinic.notification.sse.SseEventType;
+import com.clinic.model.enums.Role;
+import java.util.Set;
 
 import java.time.LocalDate;
 import java.util.Objects;
@@ -29,6 +33,7 @@ public class WalkInServiceImpl implements WalkInService {
     private final DailyQueueCounterService dailyQueueCounterService;
     private final AuditLogService auditLogService;
     private final ClientIpResolver clientIpResolver;
+    private final SseAfterCommitPublisher ssePublisher;
 
 
     @Override
@@ -77,6 +82,8 @@ public class WalkInServiceImpl implements WalkInService {
                         + " with queue number "
                         + queueNumber
         );
+
+        ssePublisher.publish(SseEventType.WALK_IN_REGISTERED, savedEntry.getId(), Set.of(Role.DOCTOR, Role.STAFF));
 
         return new WalkInResponse(
                 savedEntry.getId(),

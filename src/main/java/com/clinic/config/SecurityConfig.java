@@ -64,6 +64,7 @@ public class SecurityConfig {
                     ).permitAll();
 
                     auth.requestMatchers("/api/v1/auth/me").authenticated();
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/events/stream").hasAnyRole("DOCTOR", "STAFF");
 
                     auth.requestMatchers(
                             "/actuator/health",

@@ -35,6 +35,7 @@ public class PatientConsentServiceImpl implements PatientConsentService {
             UUID patientId,
             RecordConsentRequest request,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     ) {
         Patient patient = patientRepository.findById(patientId)
@@ -77,7 +78,7 @@ public class PatientConsentServiceImpl implements PatientConsentService {
                 : PatientAuditActions.CONSENT_WITHDRAWN;
 
         auditLogService.recordBusinessEvent(
-                actorId, null,
+                actorId, actorUsername,
                 action, "PATIENT_CONSENT",
                 saved.getId().toString(),
                 ipAddress,
@@ -92,12 +93,13 @@ public class PatientConsentServiceImpl implements PatientConsentService {
     public List<PatientConsentResponse> getConsentHistory(
             UUID patientId,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     ) {
         ensurePatientExists(patientId);
 
         auditLogService.recordSecurityEvent(
-                actorId, null,
+                actorId, actorUsername,
                 PatientAuditActions.CONSENT_HISTORY_VIEWED,
                 "PATIENT", patientId.toString(),
                 ipAddress, "Patient consent history viewed"
@@ -115,6 +117,7 @@ public class PatientConsentServiceImpl implements PatientConsentService {
     public List<PatientConsentResponse> getCurrentConsents(
             UUID patientId,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     ) {
         ensurePatientExists(patientId);

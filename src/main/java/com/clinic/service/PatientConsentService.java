@@ -12,18 +12,21 @@ public interface PatientConsentService {
             UUID patientId,
             RecordConsentRequest request,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     );
 
     List<PatientConsentResponse> getConsentHistory(
             UUID patientId,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     );
 
     List<PatientConsentResponse> getCurrentConsents(
             UUID patientId,
             UUID actorId,
+            String actorUsername,
             String ipAddress
     );
 }

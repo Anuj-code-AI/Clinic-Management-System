@@ -3,6 +3,9 @@ package com.clinic.stock.service;
 import com.clinic.exception.exceptions.ApiException;
 import com.clinic.security.CustomUserDetails;
 import com.clinic.service.AuditLogService;
+import com.clinic.notification.sse.SseAfterCommitPublisher;
+import com.clinic.notification.sse.SseEventType;
+import com.clinic.model.enums.Role;
 import com.clinic.stock.dto.StockDtos.*;
 import com.clinic.stock.entity.StockItem;
 import com.clinic.stock.entity.StockMovement;
@@ -17,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +29,7 @@ public class StockService {
     private final StockItemRepository items;
     private final StockMovementRepository movements;
     private final AuditLogService audit;
+    private final SseAfterCommitPublisher ssePublisher;
 
     @Transactional(readOnly = true)
     public List<ItemResponse> list() {
@@ -45,6 +50,7 @@ public class StockService {
                 StockItem.create(req.name(), req.unit(), req.reorderLevel(), req.expiryDate()));
         audit.recordBusinessEvent(user.getId(), user.getUsername(), "STOCK_ITEM_CREATED",
                 "STOCK_ITEM", saved.getId().toString(), ip, "Created stock item");
+        ssePublisher.publish(SseEventType.STOCK_UPDATED, saved.getId(), Set.of(Role.DOCTOR, Role.STAFF));
         return toResponse(items.findById(saved.getId()).orElseThrow());
     }
 
@@ -76,6 +82,7 @@ public class StockService {
 
         audit.recordBusinessEvent(user.getId(), user.getUsername(), "STOCK_" + req.type(),
                 "STOCK_ITEM", itemId.toString(), ip, "Change " + delta + ", now " + after);
+        ssePublisher.publish(SseEventType.STOCK_UPDATED, itemId, Set.of(Role.DOCTOR, Role.STAFF));
         return toResponse(saved);
     }
 

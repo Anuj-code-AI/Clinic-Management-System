@@ -28,6 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.clinic.model.enums.ConsentType;
 import com.clinic.outbox.model.enums.DeliveryStatus;
 import com.clinic.util.WhatsAppPhoneNumber;
+import com.clinic.notification.sse.SseAfterCommitPublisher;
+import com.clinic.notification.sse.SseEventType;
+import com.clinic.model.enums.Role;
+import java.util.Set;
 
 import java.util.UUID;
 
@@ -45,6 +49,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     private final AuditLogService auditLogService;
     private final PrescriptionDeliveryOutboxRepository prescriptionDeliveryOutboxRepository;
     private final ClientIpResolver clientIpResolver;
+    private final SseAfterCommitPublisher ssePublisher;
 
     @Override
     @Transactional
@@ -205,6 +210,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 "Prescription finalized"
         );
 
+        ssePublisher.publish(SseEventType.PRESCRIPTION_FINALIZED, prescription.getId(), Set.of(Role.DOCTOR, Role.STAFF));
         return PrescriptionResponse.from(prescription);
     }
 
@@ -227,6 +233,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 "Prescription voided"
         );
 
+        ssePublisher.publish(SseEventType.PRESCRIPTION_VOIDED, prescription.getId(), Set.of(Role.DOCTOR, Role.STAFF));
         return PrescriptionResponse.from(prescription);
     }
 

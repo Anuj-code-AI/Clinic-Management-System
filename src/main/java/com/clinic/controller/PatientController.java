@@ -43,6 +43,7 @@ public class PatientController {
         PatientResponse response = patientService.createPatient(
                 request,
                 principal.getId(),
+                principal.getUsername(),
                 clientIpResolver.resolveClientIp(httpRequest)
         );
 
@@ -62,6 +63,7 @@ public class PatientController {
                 patientService.getPatient(
                         patientId,
                         principal.getId(),
+                        principal.getUsername(),
                         clientIpResolver.resolveClientIp(httpRequest)
                 )
         ));
@@ -84,6 +86,7 @@ public class PatientController {
                         active,
                         pageable,
                         principal.getId(),
+                        principal.getUsername(),
                         clientIpResolver.resolveClientIp(httpRequest)
                 )
         ));
@@ -103,6 +106,7 @@ public class PatientController {
                         patientId,
                         request,
                         principal.getId(),
+                        principal.getUsername(),
                         clientIpResolver.resolveClientIp(httpRequest)
                 )
         ));
@@ -118,6 +122,7 @@ public class PatientController {
         patientService.deactivatePatient(
                 patientId,
                 principal.getId(),
+                principal.getUsername(),
                 clientIpResolver.resolveClientIp(httpRequest)
         );
 
@@ -136,6 +141,7 @@ public class PatientController {
         patientService.activatePatient(
                 patientId,
                 principal.getId(),
+                principal.getUsername(),
                 clientIpResolver.resolveClientIp(httpRequest)
         );
 

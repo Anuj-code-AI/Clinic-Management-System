@@ -6,6 +6,10 @@ import com.clinic.model.entity.QueueEntry;
 import com.clinic.model.enums.QueueStatus;
 import com.clinic.repository.QueueEntryRepository;
 import com.clinic.service.AuditLogService;
+import com.clinic.notification.sse.SseAfterCommitPublisher;
+import com.clinic.notification.sse.SseEventType;
+import com.clinic.model.enums.Role;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -22,6 +26,7 @@ public class QueueReservationExpiryServiceImpl
     private final QueueEntryRepository queueEntryRepository;
     private final AuditLogService auditLogService;
     private final TimeProvider timeProvider;
+    private final SseAfterCommitPublisher ssePublisher;
 
     @Value("${app.booking.reservation-grace-period-minutes:10}")
     private int gracePeriodMinutes;
@@ -82,6 +87,7 @@ public class QueueReservationExpiryServiceImpl
                     "Online appointment reservation expired after grace period."
             );
 
+            ssePublisher.publish(SseEventType.QUEUE_RESERVATION_EXPIRED, queueEntry.getId(), Set.of(Role.DOCTOR, Role.STAFF));
             processed++;
         }
 

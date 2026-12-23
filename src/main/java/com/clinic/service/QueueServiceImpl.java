@@ -19,6 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.clinic.common.time.TimeProvider;
 import com.clinic.appointment.model.enums.AppointmentStatus;
 import com.clinic.exception.exceptions.ResourceConflictException;
+import com.clinic.notification.sse.SseAfterCommitPublisher;
+import com.clinic.notification.sse.SseEventType;
+import com.clinic.model.enums.Role;
+import java.util.Set;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -37,6 +41,7 @@ public class QueueServiceImpl implements QueueService {
     private final QueueEntryRepository queueEntryRepository;
     private final AuditLogService auditLogService;
     private final ClientIpResolver clientIpResolver;
+    private final SseAfterCommitPublisher ssePublisher;
 
     @Override
     public Page<QueueEntryResponse> getQueue(
@@ -82,6 +87,8 @@ public class QueueServiceImpl implements QueueService {
                 "Consultation started"
         );
 
+        ssePublisher.publish(SseEventType.CONSULTATION_STARTED, entry.getId(), Set.of(Role.DOCTOR, Role.STAFF));
+
         return QueueEntryResponse.from(entry);
     }
 
@@ -110,6 +117,8 @@ public class QueueServiceImpl implements QueueService {
                 "Consultation completed"
         );
 
+        ssePublisher.publish(SseEventType.CONSULTATION_COMPLETED, entry.getId(), Set.of(Role.DOCTOR, Role.STAFF));
+
         return QueueEntryResponse.from(entry);
     }
 
@@ -134,6 +143,8 @@ public class QueueServiceImpl implements QueueService {
                 entry,
                 "Patient skipped from queue"
         );
+
+        ssePublisher.publish(SseEventType.QUEUE_ENTRY_SKIPPED, entry.getId(), Set.of(Role.DOCTOR, Role.STAFF));
 
         return QueueEntryResponse.from(entry);
     }
@@ -163,6 +174,8 @@ public class QueueServiceImpl implements QueueService {
                 entry,
                 "Cancellation reason: " + reason.trim()
         );
+
+        ssePublisher.publish(SseEventType.QUEUE_ENTRY_CANCELLED, entry.getId(), Set.of(Role.DOCTOR, Role.STAFF));
 
         return QueueEntryResponse.from(entry);
     }
@@ -230,6 +243,8 @@ public class QueueServiceImpl implements QueueService {
                 entry,
                 "Online appointment reservation checked in"
         );
+
+        ssePublisher.publish(SseEventType.QUEUE_ENTRY_CHECKED_IN, entry.getId(), Set.of(Role.DOCTOR, Role.STAFF));
 
         return QueueEntryResponse.from(entry);
     }
