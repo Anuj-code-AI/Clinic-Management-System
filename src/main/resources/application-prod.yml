@@ -1,13 +1,53 @@
-springdoc.api-docs.enabled: false
-springdoc.swagger-ui.enabled: false
-server.error.include-message: never
-server.error.include-stacktrace: never
-logging.level.root: WARN
-logging.level.com.clinic: INFO
+spring:
+  datasource:
+    # Remove default localhost/password fallbacks so prod fails fast if env vars are missing
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    show-sql: false
 
-# Production reverse-proxy requirement:
-# Forwarded headers remain untrusted by default (app.proxy.trust-forwarded-headers=false).
-# When deploying behind a reverse proxy (e.g., nginx, AWS ALB, Cloudflare), set:
-#   APP_TRUST_FORWARDED_HEADERS=true
-#   APP_TRUSTED_PROXIES=<comma-separated proxy IPs or CIDRs, e.g. 10.0.0.0/8,172.16.0.0/12>
-# and ensure the application port is not directly reachable from untrusted clients.
+server:
+  forward-headers-strategy: none
+  error:
+    include-message: never
+    include-stacktrace: never
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.clinic: INFO
+
+app:
+  cookie:
+    secure: true
+    same-site: Strict
+
+  docs:
+    enabled: false
+
+  twilio:
+    validate-webhook-signature: true
+
+  # Tighten OTP settings for production (base application.yml has 50 min / 50 attempts)
+  otp:
+    expiry-minutes: 5
+    max-attempts: 5
+    phone-hourly-limit: 5
+    ip-hourly-limit: 20
+
+  # Production reverse-proxy requirement:
+  # Forwarded headers remain untrusted by default (app.proxy.trust-forwarded-headers=false).
+  # When deploying behind a reverse proxy (e.g., nginx, AWS ALB, Cloudflare), set:
+  #   APP_TRUST_FORWARDED_HEADERS=true
+  #   APP_TRUSTED_PROXIES=<comma-separated proxy IPs or CIDRs, e.g. 10.0.0.0/8,172.16.0.0/12>
+  # and ensure the application port is not directly reachable from untrusted clients.
+  proxy:
+    trust-forwarded-headers: ${APP_TRUST_FORWARDED_HEADERS:false}
+    trusted-proxies: ${APP_TRUSTED_PROXIES:}
