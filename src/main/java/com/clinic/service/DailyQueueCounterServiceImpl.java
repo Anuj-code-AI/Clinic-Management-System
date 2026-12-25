@@ -1,5 +1,6 @@
 package com.clinic.service;
 
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.dto.response.DailyQueueCounterResponse;
 import com.clinic.model.entity.DailyQueueCounter;
 import com.clinic.repository.DailyQueueCounterRepository;

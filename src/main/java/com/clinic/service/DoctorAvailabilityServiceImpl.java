@@ -1,5 +1,6 @@
 package com.clinic.service;
 
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.dto.request.DoctorAvailabilityRequest;
 import com.clinic.dto.response.DoctorAvailabilityResponse;
 import com.clinic.exception.exceptions.ResourceConflictException;

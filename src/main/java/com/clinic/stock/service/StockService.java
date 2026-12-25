@@ -2,7 +2,7 @@ package com.clinic.stock.service;
 
 import com.clinic.exception.exceptions.ApiException;
 import com.clinic.security.CustomUserDetails;
-import com.clinic.service.AuditLogService;
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.notification.sse.SseAfterCommitPublisher;
 import com.clinic.notification.sse.SseEventType;
 import com.clinic.model.enums.Role;

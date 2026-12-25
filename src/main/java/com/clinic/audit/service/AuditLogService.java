@@ -1,5 +1,5 @@
 
-package com.clinic.service;
+package com.clinic.audit.service;
 
 import java.util.UUID;
 

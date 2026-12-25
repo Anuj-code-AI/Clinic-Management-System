@@ -1,7 +1,7 @@
-package com.clinic.service;
+package com.clinic.audit.service;
 
 import com.clinic.model.entity.AuditLog;
-import com.clinic.repository.AuditLogRepository;
+import com.clinic.audit.repository.AuditLogRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

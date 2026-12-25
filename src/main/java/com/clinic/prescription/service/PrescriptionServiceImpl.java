@@ -8,6 +8,7 @@ import com.clinic.outbox.repository.PrescriptionDeliveryOutboxRepository;
 import com.clinic.outbox.service.PrescriptionDeliveryOutboxService;
 import com.clinic.prescription.dto.request.AddPrescriptionItemRequest;
 import com.clinic.prescription.dto.request.CreatePrescriptionRequest;
+import com.clinic.prescription.dto.request.UpdatePrescriptionDraftRequest;
 import com.clinic.prescription.dto.response.PrescriptionResponse;
 import com.clinic.prescription.entity.Prescription;
 import com.clinic.prescription.entity.PrescriptionItem;
@@ -17,7 +18,7 @@ import com.clinic.repository.PatientRepository;
 import com.clinic.repository.QueueEntryRepository;
 import com.clinic.repository.UserRepository;
 import com.clinic.security.CustomUserDetails;
-import com.clinic.service.AuditLogService;
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,8 @@ import com.clinic.util.WhatsAppPhoneNumber;
 import com.clinic.notification.sse.SseAfterCommitPublisher;
 import com.clinic.notification.sse.SseEventType;
 import com.clinic.model.enums.Role;
+import com.clinic.stock.entity.StockItem;
+import com.clinic.stock.repository.StockItemRepository;
 import java.util.Set;
 
 import java.util.UUID;
@@ -50,6 +53,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     private final PrescriptionDeliveryOutboxRepository prescriptionDeliveryOutboxRepository;
     private final ClientIpResolver clientIpResolver;
     private final SseAfterCommitPublisher ssePublisher;
+    private final StockItemRepository stockItemRepository;
 
     @Override
     @Transactional
@@ -96,6 +100,17 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     }
 
     @Override
+    @Transactional
+    public PrescriptionResponse updateDraftMetadata(UUID prescriptionId, UpdatePrescriptionDraftRequest request,
+            CustomUserDetails principal, HttpServletRequest httpRequest) {
+        Prescription prescription = getPrescriptionForUpdate(prescriptionId);
+        prescription.updateDraftMetadata(request.diagnosis(), request.notes(), request.followUpDate());
+        audit(principal, httpRequest, "PRESCRIPTION_DRAFT_UPDATED", prescription,
+                "Draft metadata updated");
+        return PrescriptionResponse.from(prescription);
+    }
+
+    @Override
     public PrescriptionResponse getById(UUID id) {
         Prescription prescription = prescriptionRepository
                 .findDetailedById(id)
@@ -137,14 +152,18 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     ) {
         Prescription prescription = getPrescriptionForUpdate(prescriptionId);
 
+        StockItem stockItem = request.stockItemId() == null ? null : stockItemRepository.findByIdAndActiveTrue(request.stockItemId())
+                .orElseThrow(() -> new ResourceNotFoundException("Active stock item not found"));
+
         PrescriptionItem item = PrescriptionItem.create(
-                request.medicineName().trim(),
+                stockItem == null ? request.medicineName().trim() : stockItem.getName(),
                 request.dosage().trim(),
                 request.frequency().trim(),
                 request.durationDays(),
                 request.quantity(),
                 request.instructions(),
-                request.sortOrder()
+                request.sortOrder(),
+                stockItem
         );
 
         prescription.addItem(item);

@@ -1,6 +1,7 @@
 package com.clinic.prescription.entity;
 
 import jakarta.persistence.*;
+import com.clinic.stock.entity.StockItem;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -32,6 +33,13 @@ public class PrescriptionItem {
     @Column(name = "medicine_name", nullable = false, length = 150)
     private String medicineName;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "stock_item_id")
+    private StockItem stockItem;
+
+    @Column(name = "dispensed_quantity", nullable = false)
+    private Integer dispensedQuantity = 0;
+
     @Column(nullable = false, length = 100)
     private String dosage;
 
@@ -57,7 +65,8 @@ public class PrescriptionItem {
             Integer durationDays,
             Integer quantity,
             String instructions,
-            Integer sortOrder
+            Integer sortOrder,
+            StockItem stockItem
     ) {
         PrescriptionItem item = new PrescriptionItem();
 
@@ -66,10 +75,30 @@ public class PrescriptionItem {
         item.frequency = frequency;
         item.durationDays = durationDays;
         item.quantity = quantity;
+        item.stockItem = stockItem;
+        item.dispensedQuantity = 0;
         item.instructions = instructions;
         item.sortOrder = sortOrder;
 
         return item;
+    }
+
+    public void recordDispensed(int quantity) {
+        if (quantity < 1 || dispensedQuantity + quantity > this.quantity) {
+            throw new IllegalArgumentException("Dispensed quantity exceeds remaining prescribed quantity");
+        }
+        this.dispensedQuantity += quantity;
+    }
+
+    public void reverseDispensed(int quantity) {
+        if (quantity < 1 || quantity > dispensedQuantity) {
+            throw new IllegalArgumentException("Reversal exceeds dispensed quantity");
+        }
+        this.dispensedQuantity -= quantity;
+    }
+
+    public int getPendingQuantity() {
+        return Math.max(0, quantity - (dispensedQuantity == null ? 0 : dispensedQuantity));
     }
 
     void attachTo(Prescription prescription) {

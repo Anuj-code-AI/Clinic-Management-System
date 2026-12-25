@@ -2,6 +2,7 @@ package com.clinic.prescription.service;
 
 import com.clinic.prescription.dto.request.AddPrescriptionItemRequest;
 import com.clinic.prescription.dto.request.CreatePrescriptionRequest;
+import com.clinic.prescription.dto.request.UpdatePrescriptionDraftRequest;
 import com.clinic.prescription.dto.response.PrescriptionResponse;
 import com.clinic.security.CustomUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,6 +20,9 @@ public interface PrescriptionService {
     );
 
     PrescriptionResponse getById(UUID id);
+
+    PrescriptionResponse updateDraftMetadata(UUID prescriptionId, UpdatePrescriptionDraftRequest request,
+            CustomUserDetails principal, HttpServletRequest httpRequest);
 
     PrescriptionResponse getByQueueEntryId(UUID queueEntryId);
 

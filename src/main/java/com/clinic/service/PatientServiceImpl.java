@@ -1,5 +1,6 @@
 package com.clinic.service;
 
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.dto.request.CreatePatientRequest;
 import com.clinic.dto.response.PatientResponse;
 import com.clinic.dto.response.PatientSummaryResponse;

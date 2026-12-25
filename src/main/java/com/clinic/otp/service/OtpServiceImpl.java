@@ -11,7 +11,7 @@ import com.clinic.otp.dto.response.SendOtpResponse;
 import com.clinic.otp.model.entity.OtpChallenge;
 import com.clinic.otp.model.enums.OtpStatus;
 import com.clinic.otp.repository.OtpChallengeRepository;
-import com.clinic.service.AuditLogService;
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.util.WhatsAppPhoneNumber;
 import com.clinic.whatsapp.service.OtpWhatsAppSender;
 import lombok.RequiredArgsConstructor;

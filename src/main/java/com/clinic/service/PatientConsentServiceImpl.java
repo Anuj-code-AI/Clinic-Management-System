@@ -1,5 +1,6 @@
 package com.clinic.service;
 
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.dto.request.RecordConsentRequest;
 import com.clinic.dto.response.PatientConsentResponse;
 import com.clinic.exception.exceptions.BusinessException;

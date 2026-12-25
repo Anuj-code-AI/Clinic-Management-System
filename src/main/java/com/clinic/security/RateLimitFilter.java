@@ -10,6 +10,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -105,7 +106,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 long allowed = asLong(result.get(0));
                 long retryAfter = asLong(result.get(1));
                 if (allowed != 1L) {
-                    response.setStatus(HttpServletResponse.SC_TOO_MANY_REQUESTS);
+                    response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
                     response.setHeader("Retry-After", Long.toString(Math.max(1, retryAfter)));
                     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                     response.setCharacterEncoding(StandardCharsets.UTF_8.name());

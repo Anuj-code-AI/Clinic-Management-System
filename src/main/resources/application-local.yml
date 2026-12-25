@@ -1,5 +1,17 @@
-logging.level.root: INFO
-logging.level.com.clinic: INFO
+logging:
+  level:
+    root: INFO
+    com.clinic: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+
+server:
+  error:
+    include-message: always
+    include-binding-errors: always
+    include-stacktrace: always # Use only in local/dev!
 spring.jpa.show-sql: false
 app:
   cookie:

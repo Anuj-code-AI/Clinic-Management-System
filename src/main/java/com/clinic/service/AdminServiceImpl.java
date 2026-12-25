@@ -1,5 +1,6 @@
 package com.clinic.service;
 
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.dto.request.CreateUser;
 import com.clinic.dto.response.CreatedUser;
 import com.clinic.dto.response.UserSummary;

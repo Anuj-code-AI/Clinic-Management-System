@@ -7,8 +7,9 @@ import com.clinic.common.time.TimeProvider;
 import com.clinic.model.entity.Patient;
 import com.clinic.model.entity.QueueEntry;
 import com.clinic.model.enums.QueueStatus;
+import com.clinic.notification.sse.SseAfterCommitPublisher;
 import com.clinic.repository.QueueEntryRepository;
-import com.clinic.service.AuditLogService;
+import com.clinic.audit.service.AuditLogService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -45,11 +46,14 @@ class QueueReservationExpiryServiceTest {
         QueueEntryRepository queueEntryRepository = mock(QueueEntryRepository.class);
         AuditLogService auditLogService = mock(AuditLogService.class);
 
-        QueueReservationExpiryServiceImpl service = new QueueReservationExpiryServiceImpl(
-                queueEntryRepository,
-                auditLogService,
-                timeProvider
-        );
+        QueueReservationExpiryServiceImpl service =
+                new QueueReservationExpiryServiceImpl(
+                        queueEntryRepository,
+                        auditLogService,
+                        timeProvider,
+                        mock(SseAfterCommitPublisher.class)
+                );
+
         ReflectionTestUtils.setField(service, "gracePeriodMinutes", 10);
         ReflectionTestUtils.setField(service, "batchSize", 100);
 
@@ -76,11 +80,13 @@ class QueueReservationExpiryServiceTest {
         QueueEntryRepository queueEntryRepository = mock(QueueEntryRepository.class);
         AuditLogService auditLogService = mock(AuditLogService.class);
 
-        QueueReservationExpiryServiceImpl service = new QueueReservationExpiryServiceImpl(
-                queueEntryRepository,
-                auditLogService,
-                timeProvider
-        );
+        QueueReservationExpiryServiceImpl service =
+                new QueueReservationExpiryServiceImpl(
+                        queueEntryRepository,
+                        auditLogService,
+                        timeProvider,
+                        mock(SseAfterCommitPublisher.class)
+                );
         ReflectionTestUtils.setField(service, "gracePeriodMinutes", 10);
         ReflectionTestUtils.setField(service, "batchSize", 100);
 
@@ -130,11 +136,13 @@ class QueueReservationExpiryServiceTest {
         QueueEntryRepository queueEntryRepository = mock(QueueEntryRepository.class);
         AuditLogService auditLogService = mock(AuditLogService.class);
 
-        QueueReservationExpiryServiceImpl service = new QueueReservationExpiryServiceImpl(
-                queueEntryRepository,
-                auditLogService,
-                timeProvider
-        );
+        QueueReservationExpiryServiceImpl service =
+                new QueueReservationExpiryServiceImpl(
+                        queueEntryRepository,
+                        auditLogService,
+                        timeProvider,
+                        mock(SseAfterCommitPublisher.class)
+                );
         ReflectionTestUtils.setField(service, "gracePeriodMinutes", 10);
         ReflectionTestUtils.setField(service, "batchSize", 50);
 

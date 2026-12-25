@@ -1,6 +1,7 @@
 (() => {
   const api = window.ClinicApi;
   const auth = window.ClinicAuth;
+  const ui = window.ClinicPortalUI;
 
   const EXPECTED_ROLE = "STAFF";
   const POLL_INTERVAL_MS = 15000;
@@ -79,6 +80,11 @@
   const patientsState = document.getElementById("patients-state");
   const patientsTableWrap = document.getElementById("patients-table-wrap");
   const patientsTbody = document.getElementById("patients-tbody");
+  const patientsPagination = document.getElementById("patients-pagination");
+  const patientsPageInfo = document.getElementById("patients-page-info");
+  const patientsPrevBtn = document.getElementById("patients-prev-btn");
+  const patientsNextBtn = document.getElementById("patients-next-btn");
+  const patientBackToQueueBtn = document.getElementById("patient-back-to-queue-btn");
   const patientDetailEmpty = document.getElementById("patient-detail-empty");
   const patientDetailPane = document.getElementById("patient-detail-pane");
   const patientDetailError = document.getElementById("patient-detail-error");
@@ -86,6 +92,24 @@
   const pdSaveBtn = document.getElementById("pd-save-btn");
   const consentCurrentList = document.getElementById("consent-current-list");
   const consentHistoryList = document.getElementById("consent-history-list");
+  const queueQuickChips = document.getElementById("queue-quick-chips");
+  const walkinGotoQueueBtn = document.getElementById("walkin-goto-queue-btn");
+
+  // Dispense modal
+  const dispenseModal = document.getElementById("staff-dispense-modal");
+  const dispenseModalSubtitle = document.getElementById("dispense-modal-subtitle");
+  const dispenseModalStatus = document.getElementById("dispense-modal-status");
+  const dispenseModalError = document.getElementById("dispense-modal-error");
+  const dispenseModalInfo = document.getElementById("dispense-modal-info");
+  const dispenseModalState = document.getElementById("dispense-modal-state");
+  const dispenseItemsList = document.getElementById("dispense-items-list");
+  const dispenseModalClose = document.getElementById("dispense-modal-close");
+
+  const staffConfirmModal = document.getElementById("staff-confirm-modal");
+  const staffConfirmTitle = document.getElementById("staff-confirm-title");
+  const staffConfirmMessage = document.getElementById("staff-confirm-message");
+  const staffConfirmCancel = document.getElementById("staff-confirm-cancel");
+  const staffConfirmOk = document.getElementById("staff-confirm-ok");
 
   const CONSENT_TYPES = [
     { key: "WHATSAPP_PRESCRIPTION_DELIVERY", label: "WhatsApp Prescription Delivery" },
@@ -94,11 +118,22 @@
   ];
 
   let pollTimer = null;
+  let sseClient = null;
   let activeTab = "queue";
   let pendingCancelId = null;
   let selectedPatientId = null;
+  let patientPage = 0;
+  let patientTotalPages = 1;
+  let walkInSubmitting = false;
+  let openedPatientFromQueue = false;
+  let activeDispenseQueueEntryId = null;
+  let activeStaffPrescription = null;
+  let dispenseInFlight = false;
+  let staffConfirmResolver = null;
+  const openHistoryItemIds = new Set();
 
   function showAlert(el, message, type = "error") {
+    if (!el) return;
     if (!message) {
       el.hidden = true;
       el.textContent = "";
@@ -109,9 +144,18 @@
     el.hidden = false;
   }
 
+  function notify(message, type = "info") {
+    if (ui) {
+      ui.showToast(message, type);
+    } else {
+      showAlert(dashboardAlert, message, type);
+    }
+  }
+
   function statusPillClass(status) {
     const s = String(status || "").toLowerCase();
-    if (s === "waiting" || s === "reserved") return "status-waiting";
+    if (s === "reserved") return "status-reserved";
+    if (s === "waiting") return "status-waiting";
     if (s === "in_consultation") return "status-in-progress";
     if (s === "completed") return "status-completed";
     if (s === "cancelled" || s === "expired") return "status-cancelled";
@@ -119,13 +163,78 @@
     return "status-neutral";
   }
 
+  function formatQueueStatusLabel(status) {
+    if (status === "RESERVED") return "RESERVED · Awaiting Check-In";
+    if (status === "WAITING") return "WAITING · Checked In";
+    return status || "—";
+  }
+
+  function syncQueueChips(statusValue) {
+    if (!queueQuickChips) return;
+    const val = statusValue || "";
+    queueQuickChips.querySelectorAll("button[data-queue-chip]").forEach((btn) => {
+      btn.classList.toggle("active", (btn.dataset.queueChip || "") === val);
+    });
+  }
+
   function showLoginGate(message = "") {
     stopPolling();
+    stopSse();
+    if (ui) ui.setConnectionStatus(null);
     dashboard.hidden = true;
     authLoading.hidden = true;
     navUserPill.hidden = true;
     authGate.hidden = false;
     showAlert(loginError, message, "error");
+  }
+
+  function startSse() {
+    if (!window.ClinicSse) return;
+    if (!sseClient) {
+      sseClient = window.ClinicSse.createClinicSseClient({
+        onStatusChange: (state, label) => {
+          if (ui) ui.setConnectionStatus(state, label);
+        },
+        onEvent: ({ type }) => {
+          if (dashboard.hidden) return;
+          if (type === "RESYNC_REQUIRED") {
+            loadQueue({ silent: true });
+            if (activeTab === "patients") loadPatients();
+            return;
+          }
+          if (
+            type === "WALK_IN_REGISTERED" ||
+            type === "QUEUE_ENTRY_CHECKED_IN" ||
+            type === "QUEUE_ENTRY_SKIPPED" ||
+            type === "QUEUE_ENTRY_CANCELLED" ||
+            type === "QUEUE_RESERVATION_EXPIRED" ||
+            type === "CONSULTATION_STARTED" ||
+            type === "CONSULTATION_COMPLETED"
+          ) {
+            loadQueue({ silent: true });
+            return;
+          }
+          if (
+            type === "PATIENT_CREATED" ||
+            type === "PATIENT_UPDATED" ||
+            type === "PATIENT_ACTIVATED" ||
+            type === "PATIENT_DEACTIVATED"
+          ) {
+            if (activeTab === "patients") {
+              loadPatients();
+              if (selectedPatientId) selectPatient(selectedPatientId);
+            }
+          }
+        },
+      });
+    }
+    sseClient.start();
+  }
+
+  function stopSse() {
+    if (sseClient) {
+      sseClient.stop();
+    }
   }
 
   function showDashboard(user) {
@@ -141,17 +250,21 @@
     queueDateInput.value = api.getTodayIST();
     loadQueue();
     loadPatients();
+    startSse();
     startPolling();
   }
 
   function startPolling() {
     stopPolling();
     pollTimer = setInterval(() => {
+      if (sseClient && sseClient.isLive()) return;
       if (!document.hidden && activeTab === "queue" && !dashboard.hidden) {
         loadQueue({ silent: true });
       }
     }, POLL_INTERVAL_MS);
   }
+
+  window.addEventListener("beforeunload", stopSse);
 
   function stopPolling() {
     if (pollTimer) {
@@ -202,8 +315,12 @@
 
   async function loadQueue({ silent = false } = {}) {
     if (!silent) {
-      queueState.textContent = "Loading queue...";
-      queueState.hidden = false;
+      if (ui) {
+        ui.renderLoading(queueState, "Loading queue...");
+      } else {
+        queueState.textContent = "Loading queue...";
+        queueState.hidden = false;
+      }
       queueTableWrap.hidden = true;
     }
 
@@ -230,8 +347,12 @@
       if (kpiInConsult) kpiInConsult.textContent = String(items.filter((e) => e.status === "IN_CONSULTATION").length);
 
       if (items.length === 0) {
-        queueState.textContent = "No queue entries match the current filters.";
-        queueState.hidden = false;
+        if (ui) {
+          ui.renderEmpty(queueState, "No queue entries match the current filters.", "Try clearing a filter or registering a walk-in.");
+        } else {
+          queueState.textContent = "No queue entries match the current filters.";
+          queueState.hidden = false;
+        }
         queueTableWrap.hidden = true;
         return;
       }
@@ -241,20 +362,26 @@
           const canCheckIn = entry.status === "RESERVED";
           const canSkip = entry.status === "RESERVED" || entry.status === "WAITING";
           const canCancel = entry.status === "RESERVED" || entry.status === "WAITING" || entry.status === "SKIPPED";
+          const canDispense = entry.status === "IN_CONSULTATION" || entry.status === "COMPLETED";
+          const arrivalDisplay = entry.checkedInAt
+            ? api.formatDateTimeIST(entry.checkedInAt)
+            : `Reserved ${api.formatDateTimeIST(entry.createdAt)}`;
 
           return `
             <tr>
-              <td><strong>#${api.escapeHtml(entry.queueNumber)}</strong></td>
-              <td>${api.escapeHtml(entry.patientName)}</td>
+              <td><span class="token-pill">#${api.escapeHtml(entry.queueNumber)}</span></td>
+              <td><strong>${api.escapeHtml(entry.patientName)}</strong></td>
               <td class="mono">${api.escapeHtml(entry.patientPhone)}</td>
-              <td>${api.escapeHtml(entry.source)}</td>
-              <td><span class="status-pill ${statusPillClass(entry.status)}">${api.escapeHtml(entry.status)}</span></td>
-              <td>${api.escapeHtml(api.formatDateTimeIST(entry.checkedInAt))}</td>
+              <td>${api.escapeHtml(entry.source === "ONLINE_APPOINTMENT" ? "Online" : "Walk-In")}</td>
+              <td><span class="status-pill ${statusPillClass(entry.status)}">${api.escapeHtml(formatQueueStatusLabel(entry.status))}</span></td>
+              <td>${api.escapeHtml(arrivalDisplay)}</td>
               <td>
                 <div class="table-actions">
                   ${canCheckIn ? `<button type="button" class="btn btn-primary btn-xs" data-action="check-in" data-id="${api.escapeHtml(entry.id)}">Check In</button>` : ""}
                   ${canSkip ? `<button type="button" class="btn btn-secondary btn-xs" data-action="skip" data-id="${api.escapeHtml(entry.id)}">Skip</button>` : ""}
                   ${canCancel ? `<button type="button" class="btn btn-danger btn-xs" data-action="cancel" data-id="${api.escapeHtml(entry.id)}">Cancel</button>` : ""}
+                  ${canDispense ? `<button type="button" class="btn btn-primary btn-xs" data-dispense-queue="${api.escapeHtml(entry.id)}">Dispense / Rx</button>` : ""}
+                  <button type="button" class="btn btn-secondary btn-xs" data-open-patient="${api.escapeHtml(entry.patientId)}">Patient</button>
                 </div>
               </td>
             </tr>
@@ -265,13 +392,35 @@
       queueState.hidden = true;
       queueTableWrap.hidden = false;
     } catch (err) {
-      queueState.textContent = err?.message || "Failed to load queue.";
-      queueState.hidden = false;
+      if (ui) {
+        ui.renderError(queueState, err?.message || "Failed to load queue.");
+      } else {
+        queueState.textContent = err?.message || "Failed to load queue.";
+        queueState.hidden = false;
+      }
       queueTableWrap.hidden = true;
     }
   }
 
   queueTbody.addEventListener("click", async (event) => {
+    const dispenseBtn = event.target.closest("button[data-dispense-queue]");
+    if (dispenseBtn) {
+      await openStaffDispenseModal(dispenseBtn.dataset.dispenseQueue);
+      return;
+    }
+
+    const openPatientBtn = event.target.closest("button[data-open-patient]");
+    if (openPatientBtn) {
+      const pid = openPatientBtn.dataset.openPatient;
+      if (pid) {
+        openedPatientFromQueue = true;
+        if (patientBackToQueueBtn) patientBackToQueueBtn.hidden = false;
+        switchTab("patients");
+        await selectPatient(pid);
+      }
+      return;
+    }
+
     const btn = event.target.closest("button[data-action]");
     if (!btn) return;
     const id = btn.dataset.id;
@@ -289,10 +438,10 @@
     btn.disabled = true;
     try {
       await api.patch(`/api/v1/queue/${encodeURIComponent(id)}/${action}`);
-      showAlert(dashboardAlert, `Queue entry ${action === "check-in" ? "checked in" : "skipped"}.`, "success");
+      notify(`Queue entry ${action === "check-in" ? "checked in" : "skipped"}.`, "success");
       await loadQueue();
     } catch (err) {
-      showAlert(dashboardAlert, err?.message || "Action failed.", "error");
+      notify(err?.message || "Action failed.", "error");
       btn.disabled = false;
     }
   });
@@ -301,6 +450,290 @@
     cancelModal.hidden = true;
     pendingCancelId = null;
   });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (staffConfirmModal && !staffConfirmModal.hidden) {
+      closeStaffConfirm(false);
+    } else if (dispenseModal && !dispenseModal.hidden) {
+      dispenseModal.hidden = true;
+    } else if (!cancelModal.hidden) {
+      cancelModal.hidden = true;
+      pendingCancelId = null;
+    }
+  });
+
+  function askStaffConfirm({ title, message, confirmLabel = "Confirm" }) {
+    staffConfirmTitle.textContent = title;
+    staffConfirmMessage.textContent = message;
+    staffConfirmOk.textContent = confirmLabel;
+    staffConfirmModal.hidden = false;
+    staffConfirmOk.focus();
+    return new Promise((resolve) => {
+      staffConfirmResolver = resolve;
+    });
+  }
+
+  function closeStaffConfirm(result) {
+    staffConfirmModal.hidden = true;
+    if (staffConfirmResolver) {
+      const fn = staffConfirmResolver;
+      staffConfirmResolver = null;
+      fn(result);
+    }
+  }
+
+  if (staffConfirmCancel) staffConfirmCancel.addEventListener("click", () => closeStaffConfirm(false));
+  if (staffConfirmOk) staffConfirmOk.addEventListener("click", () => closeStaffConfirm(true));
+  if (dispenseModalClose) {
+    dispenseModalClose.addEventListener("click", () => {
+      dispenseModal.hidden = true;
+    });
+  }
+
+  async function openStaffDispenseModal(queueEntryId) {
+    activeDispenseQueueEntryId = queueEntryId;
+    activeStaffPrescription = null;
+    openHistoryItemIds.clear();
+    showAlert(dispenseModalError, "");
+    showAlert(dispenseModalInfo, "");
+    dispenseModalSubtitle.textContent = "Loading finalized prescription...";
+    dispenseModalStatus.hidden = true;
+    dispenseItemsList.innerHTML = "";
+    if (ui) {
+      ui.renderLoading(dispenseModalState, "Loading prescription for dispensing...");
+    } else {
+      dispenseModalState.textContent = "Loading prescription...";
+      dispenseModalState.hidden = false;
+    }
+    dispenseModal.hidden = false;
+    await fetchAndRenderStaffPrescription();
+  }
+
+  async function fetchAndRenderStaffPrescription() {
+    if (!activeDispenseQueueEntryId) return;
+    try {
+      const rx = await api.get(`/api/v1/staff/prescriptions/queue-entry/${encodeURIComponent(activeDispenseQueueEntryId)}`);
+      activeStaffPrescription = rx;
+      dispenseModalSubtitle.textContent = `Patient: ${rx.patientName || "—"}`;
+      dispenseModalStatus.textContent = rx.status || "—";
+      dispenseModalStatus.className = `status-pill ${statusPillClass(rx.status)}`;
+      dispenseModalStatus.hidden = false;
+
+      const items = Array.isArray(rx.items) ? rx.items : [];
+      if (items.length === 0) {
+        if (ui) {
+          ui.renderEmpty(dispenseModalState, "No medicines in this prescription.");
+        } else {
+          dispenseModalState.textContent = "No medicines in this prescription.";
+          dispenseModalState.hidden = false;
+        }
+        dispenseItemsList.innerHTML = "";
+        return;
+      }
+
+      dispenseModalState.hidden = true;
+      dispenseItemsList.innerHTML = items
+        .map((item) => {
+          const prescribed = Number(item.quantity ?? 0);
+          const dispensed = Number(item.dispensedQuantity ?? 0);
+          const pending = item.pendingQuantity != null ? Number(item.pendingQuantity) : Math.max(0, prescribed - dispensed);
+          const isStockLinked = Boolean(item.stockItemId);
+          const canDispenseItem = isStockLinked && pending > 0;
+          const historyOpen = openHistoryItemIds.has(item.id);
+
+          return `
+            <div class="subpanel" data-dispense-item-card="${api.escapeHtml(item.id)}">
+              <div class="panel-header" style="margin-bottom: 0.45rem;">
+                <div>
+                  <strong>${api.escapeHtml(item.medicineName)}</strong>
+                  <span class="status-pill ${isStockLinked ? "status-completed" : "status-neutral"}" style="margin-left: 0.4rem;">
+                    ${isStockLinked ? "Stock-Linked" : "Manual (Not Inventory-Tracked)"}
+                  </span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-xs" data-dispense-history="${api.escapeHtml(item.id)}">
+                  ${historyOpen ? "Hide History" : "History"}
+                </button>
+              </div>
+              <div class="slot-meta" style="margin-bottom: 0.55rem;">
+                ${api.escapeHtml(item.dosage)} · ${api.escapeHtml(item.frequency)}
+                ${item.durationDays ? ` · ${api.escapeHtml(item.durationDays)} days` : ""}
+                ${item.instructions ? ` · ${api.escapeHtml(item.instructions)}` : ""}
+              </div>
+              <div class="kv-list" style="margin-bottom: 0.65rem;">
+                <div class="kv-row">
+                  <span>Prescribed: <strong>${api.escapeHtml(prescribed)}</strong> · Dispensed: <strong>${api.escapeHtml(dispensed)}</strong></span>
+                  <span>Pending: <strong class="${pending > 0 ? "" : "slot-meta"}">${api.escapeHtml(pending)}</strong></span>
+                </div>
+              </div>
+              ${
+                canDispenseItem
+                  ? `<div class="table-actions" style="align-items: center;">
+                      <label for="disp-qty-${api.escapeHtml(item.id)}" class="slot-meta">Qty to dispense:</label>
+                      <input type="number" id="disp-qty-${api.escapeHtml(item.id)}" min="1" max="${api.escapeHtml(pending)}" value="${api.escapeHtml(pending)}" style="width: 90px; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);" />
+                      <button type="button" class="btn btn-primary btn-xs" data-dispense-submit="${api.escapeHtml(item.id)}" data-max-pending="${api.escapeHtml(pending)}">Dispense</button>
+                    </div>`
+                  : `<div class="slot-meta">${!isStockLinked ? "Not linked to inventory stock; cannot dispense via stock ledger." : "Fully dispensed (0 pending)."}</div>`
+              }
+              <div id="disp-history-${api.escapeHtml(item.id)}" style="margin-top: 0.75rem;" ${historyOpen ? "" : "hidden"}></div>
+            </div>`;
+        })
+        .join("");
+
+      for (const itemId of openHistoryItemIds) {
+        await loadDispensingHistory(itemId);
+      }
+    } catch (err) {
+      dispenseItemsList.innerHTML = "";
+      if (ui) {
+        ui.renderEmpty(dispenseModalState, err?.message || "No finalized prescription available for this queue entry.");
+      } else {
+        dispenseModalState.textContent = err?.message || "No finalized prescription available.";
+        dispenseModalState.hidden = false;
+      }
+    }
+  }
+
+  async function loadDispensingHistory(itemId) {
+    if (!activeStaffPrescription) return;
+    const container = document.getElementById(`disp-history-${itemId}`);
+    if (!container) return;
+    container.hidden = false;
+    container.innerHTML = `<div class="slot-meta">Loading dispensing history...</div>`;
+
+    try {
+      const records = await api.get(
+        `/api/v1/staff/prescriptions/${encodeURIComponent(activeStaffPrescription.id)}/items/${encodeURIComponent(itemId)}/dispensing`
+      );
+      const list = Array.isArray(records) ? records : [];
+      if (list.length === 0) {
+        container.innerHTML = `<div class="slot-meta">No dispensing records yet.</div>`;
+        return;
+      }
+
+      const reversedOriginalIds = new Set(
+        list.filter((r) => r.originalDispensingId).map((r) => r.originalDispensingId)
+      );
+
+      container.innerHTML = `
+        <div class="kv-list" style="border-top: 1px solid var(--border); padding-top: 0.55rem;">
+          ${list
+            .map((r) => {
+              const isDispense = r.action === "DISPENSE";
+              const isAlreadyReversed = isDispense && reversedOriginalIds.has(r.id);
+              const canReverse = isDispense && !isAlreadyReversed;
+              return `
+                <div class="kv-row" style="align-items: center;">
+                  <div>
+                    <span class="status-pill ${isDispense ? "status-completed" : "status-cancelled"}">${api.escapeHtml(r.action)}</span>
+                    <strong style="margin-left: 0.4rem;">Qty ${api.escapeHtml(r.quantity)}</strong>
+                    ${isAlreadyReversed ? `<span class="slot-meta" style="margin-left: 0.35rem;">(Reversed)</span>` : ""}
+                    <div class="slot-meta">${api.escapeHtml(api.formatDateTimeIST(r.createdAt))}</div>
+                  </div>
+                  ${
+                    canReverse
+                      ? `<button type="button" class="btn btn-danger btn-xs" data-reverse-dispense="${api.escapeHtml(r.id)}" data-item-id="${api.escapeHtml(itemId)}">Reverse</button>`
+                      : ""
+                  }
+                </div>`;
+            })
+            .join("")}
+        </div>`;
+    } catch (err) {
+      container.innerHTML = `<div class="alert alert-error">${api.escapeHtml(err?.message || "Failed to load dispensing history.")}</div>`;
+    }
+  }
+
+  if (dispenseItemsList) {
+    dispenseItemsList.addEventListener("click", async (event) => {
+      const histBtn = event.target.closest("button[data-dispense-history]");
+      if (histBtn) {
+        const itemId = histBtn.dataset.dispenseHistory;
+        if (openHistoryItemIds.has(itemId)) {
+          openHistoryItemIds.delete(itemId);
+          const container = document.getElementById(`disp-history-${itemId}`);
+          if (container) container.hidden = true;
+          histBtn.textContent = "History";
+        } else {
+          openHistoryItemIds.add(itemId);
+          histBtn.textContent = "Hide History";
+          await loadDispensingHistory(itemId);
+        }
+        return;
+      }
+
+      const dispenseBtn = event.target.closest("button[data-dispense-submit]");
+      if (dispenseBtn) {
+        if (dispenseInFlight || !activeStaffPrescription) return;
+        const itemId = dispenseBtn.dataset.dispenseSubmit;
+        const maxPending = Number(dispenseBtn.dataset.maxPending || 0);
+        const qtyInput = document.getElementById(`disp-qty-${itemId}`);
+        const quantity = Number(qtyInput?.value || 0);
+        showAlert(dispenseModalError, "");
+        showAlert(dispenseModalInfo, "");
+
+        if (!Number.isInteger(quantity) || quantity < 1) {
+          showAlert(dispenseModalError, "Enter a valid positive integer quantity.");
+          return;
+        }
+        if (maxPending > 0 && quantity > maxPending) {
+          showAlert(dispenseModalError, `Quantity cannot exceed pending quantity (${maxPending}).`);
+          return;
+        }
+
+        dispenseInFlight = true;
+        dispenseBtn.disabled = true;
+        try {
+          const res = await api.post(
+            `/api/v1/staff/prescriptions/${encodeURIComponent(activeStaffPrescription.id)}/items/${encodeURIComponent(itemId)}/dispense`,
+            { quantity }
+          );
+          const stockMsg = res?.stockQuantityAfter != null ? ` Stock remaining: ${res.stockQuantityAfter}.` : "";
+          showAlert(dispenseModalInfo, `Dispensed ${res?.dispensedNow ?? quantity}.${stockMsg}`, "success");
+          notify("Prescription quantity dispensed.", "success");
+          await fetchAndRenderStaffPrescription();
+        } catch (err) {
+          showAlert(dispenseModalError, err?.message || "Dispensing failed.");
+          dispenseBtn.disabled = false;
+        } finally {
+          dispenseInFlight = false;
+        }
+        return;
+      }
+
+      const reverseBtn = event.target.closest("button[data-reverse-dispense]");
+      if (reverseBtn) {
+        if (dispenseInFlight || !activeStaffPrescription) return;
+        const dispensingId = reverseBtn.dataset.reverseDispense;
+        const itemId = reverseBtn.dataset.itemId;
+        const confirmed = await askStaffConfirm({
+          title: "Reverse Dispense Record",
+          message: "Reverse this dispense record? This will restore stock and reduce the dispensed quantity.",
+          confirmLabel: "Reverse Dispense",
+        });
+        if (!confirmed) return;
+
+        showAlert(dispenseModalError, "");
+        showAlert(dispenseModalInfo, "");
+        dispenseInFlight = true;
+        reverseBtn.disabled = true;
+        try {
+          const res = await api.post(
+            `/api/v1/staff/prescriptions/${encodeURIComponent(activeStaffPrescription.id)}/items/${encodeURIComponent(itemId)}/dispensing/${encodeURIComponent(dispensingId)}/reverse`
+          );
+          const stockMsg = res?.stockQuantityAfter != null ? ` Stock restored to: ${res.stockQuantityAfter}.` : "";
+          showAlert(dispenseModalInfo, `Dispensing reversed.${stockMsg}`, "success");
+          notify("Dispensing reversed.", "success");
+          await fetchAndRenderStaffPrescription();
+        } catch (err) {
+          showAlert(dispenseModalError, err?.message || "Could not reverse dispensing record.");
+          reverseBtn.disabled = false;
+        } finally {
+          dispenseInFlight = false;
+        }
+      }
+    });
+  }
 
   cancelModalConfirm.addEventListener("click", async () => {
     if (!pendingCancelId) return;
@@ -314,7 +747,7 @@
       await api.patch(`/api/v1/queue/${encodeURIComponent(pendingCancelId)}/cancel`, { reason });
       cancelModal.hidden = true;
       pendingCancelId = null;
-      showAlert(dashboardAlert, "Queue entry cancelled.", "success");
+      notify("Queue entry cancelled.", "success");
       await loadQueue();
     } catch (err) {
       showAlert(cancelModalError, err?.message || "Could not cancel queue entry.");
@@ -323,7 +756,22 @@
     }
   });
 
-  [queueDateInput, queueStatusFilter, queueSourceFilter].forEach((el) =>
+  if (queueQuickChips) {
+    queueQuickChips.addEventListener("click", (event) => {
+      const chip = event.target.closest("button[data-queue-chip]");
+      if (!chip) return;
+      const val = chip.dataset.queueChip || "";
+      queueStatusFilter.value = val;
+      syncQueueChips(val);
+      loadQueue();
+    });
+  }
+
+  queueStatusFilter.addEventListener("change", () => {
+    syncQueueChips(queueStatusFilter.value);
+    loadQueue();
+  });
+  [queueDateInput, queueSourceFilter].forEach((el) =>
     el.addEventListener("change", () => loadQueue())
   );
   queueSearchInput.addEventListener("input", () => loadQueue());
@@ -390,25 +838,38 @@
   }
 
   walkinSearchBtn.addEventListener("click", searchWalkInPatients);
+  walkinPatientSearch.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      searchWalkInPatients();
+    }
+  });
+
+  if (walkinGotoQueueBtn) {
+    walkinGotoQueueBtn.addEventListener("click", () => switchTab("queue"));
+  }
 
   walkinSearchResults.addEventListener("click", async (event) => {
     const btn = event.target.closest("button[data-walkin-patient]");
-    if (!btn) return;
+    if (!btn || walkInSubmitting) return;
+    walkInSubmitting = true;
     btn.disabled = true;
     showAlert(walkinError, "");
     try {
       const res = await api.post("/api/v1/walk-ins", { patientId: btn.dataset.walkinPatient });
       showWalkInConfirmation(res);
-      showAlert(dashboardAlert, `Walk-in registered (#${res.queueNumber}).`, "success");
+      notify(`Walk-in registered (#${res.queueNumber}).`, "success");
     } catch (err) {
       showAlert(walkinError, err?.message || "Walk-in registration failed.");
     } finally {
+      walkInSubmitting = false;
       btn.disabled = false;
     }
   });
 
   walkinNewForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (walkInSubmitting) return;
     showAlert(walkinError, "");
     const payload = {
       fullName: document.getElementById("wi-fullName").value.trim(),
@@ -424,15 +885,17 @@
       return;
     }
 
+    walkInSubmitting = true;
     walkinNewSubmit.disabled = true;
     try {
       const res = await api.post("/api/v1/walk-ins", payload);
       showWalkInConfirmation(res);
       walkinNewForm.reset();
-      showAlert(dashboardAlert, `Walk-in registered (#${res.queueNumber}).`, "success");
+      notify(`Walk-in registered (#${res.queueNumber}).`, "success");
     } catch (err) {
       showAlert(walkinError, err?.message || "Walk-in registration failed.");
     } finally {
+      walkInSubmitting = false;
       walkinNewSubmit.disabled = false;
     }
   });
@@ -448,25 +911,35 @@
   });
 
   async function loadPatients() {
-    patientsState.textContent = "Loading patients...";
-    patientsState.hidden = false;
+    if (ui) {
+      ui.renderLoading(patientsState, "Loading patients...");
+    } else {
+      patientsState.textContent = "Loading patients...";
+      patientsState.hidden = false;
+    }
     patientsTableWrap.hidden = true;
+    if (patientsPagination) patientsPagination.hidden = true;
 
     const q = patientSearchInput.value.trim();
-    const params = new URLSearchParams({ page: "0", size: "20" });
+    const params = new URLSearchParams({ page: String(patientPage), size: "20" });
     if (q) params.set("search", q);
 
     try {
       const page = await api.get(`/api/v1/patients?${params.toString()}`);
       const list = Array.isArray(page?.content) ? page.content : [];
+      patientTotalPages = Math.max(1, Number(page?.totalPages || 1));
       if (list.length === 0) {
-        patientsState.textContent = "No patients found.";
+        if (ui) {
+          ui.renderEmpty(patientsState, "No patients found.", "Try a different search or create a new patient.");
+        } else {
+          patientsState.textContent = "No patients found.";
+        }
         return;
       }
       patientsTbody.innerHTML = list
         .map(
           (p) => `
-          <tr>
+          <tr class="${selectedPatientId === p.id ? "row-selected" : ""}">
             <td>${api.escapeHtml(p.fullName)}</td>
             <td class="mono">${api.escapeHtml(p.phone)}</td>
             <td><span class="status-pill ${p.active ? "status-active" : "status-inactive"}">${p.active ? "Active" : "Inactive"}</span></td>
@@ -476,18 +949,55 @@
         .join("");
       patientsState.hidden = true;
       patientsTableWrap.hidden = false;
+      if (patientsPagination) {
+        patientsPageInfo.textContent = `Page ${patientPage + 1} of ${patientTotalPages} (${page?.totalElements ?? list.length} total)`;
+        patientsPrevBtn.disabled = patientPage <= 0;
+        patientsNextBtn.disabled = patientPage >= patientTotalPages - 1;
+        patientsPagination.hidden = patientTotalPages <= 1;
+      }
     } catch (err) {
-      patientsState.textContent = err?.message || "Failed to load patients.";
+      if (ui) {
+        ui.renderError(patientsState, err?.message || "Failed to load patients.");
+      } else {
+        patientsState.textContent = err?.message || "Failed to load patients.";
+      }
     }
   }
 
-  patientSearchBtn.addEventListener("click", loadPatients);
+  patientSearchBtn.addEventListener("click", () => {
+    patientPage = 0;
+    loadPatients();
+  });
   patientSearchInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
+      patientPage = 0;
       loadPatients();
     }
   });
+  if (patientsPrevBtn) {
+    patientsPrevBtn.addEventListener("click", () => {
+      if (patientPage > 0) {
+        patientPage -= 1;
+        loadPatients();
+      }
+    });
+  }
+  if (patientsNextBtn) {
+    patientsNextBtn.addEventListener("click", () => {
+      if (patientPage < patientTotalPages - 1) {
+        patientPage += 1;
+        loadPatients();
+      }
+    });
+  }
+  if (patientBackToQueueBtn) {
+    patientBackToQueueBtn.addEventListener("click", () => {
+      openedPatientFromQueue = false;
+      patientBackToQueueBtn.hidden = true;
+      switchTab("queue");
+    });
+  }
 
   patientCreateForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -600,7 +1110,7 @@
         granted: btn.dataset.granted === "true",
       });
       await selectPatient(selectedPatientId);
-      showAlert(dashboardAlert, "Consent record saved.", "success");
+      notify("Consent record saved.", "success");
     } catch (err) {
       showAlert(patientDetailError, err?.message || "Could not record consent.");
       btn.disabled = false;
@@ -621,7 +1131,7 @@
         gender: document.getElementById("pd-gender").value || null,
         address: document.getElementById("pd-address").value.trim() || null,
       });
-      showAlert(dashboardAlert, "Patient updated.", "success");
+      notify("Patient updated.", "success");
       await loadPatients();
     } catch (err) {
       showAlert(patientDetailError, err?.message || "Could not update patient.");

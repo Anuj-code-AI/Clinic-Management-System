@@ -12,7 +12,10 @@ public record PrescriptionItemResponse(
         Integer durationDays,
         Integer quantity,
         String instructions,
-        Integer sortOrder
+        Integer sortOrder,
+        UUID stockItemId,
+        Integer dispensedQuantity,
+        Integer pendingQuantity
 ) {
     public static PrescriptionItemResponse from(PrescriptionItem item) {
         return new PrescriptionItemResponse(
@@ -23,7 +26,10 @@ public record PrescriptionItemResponse(
                 item.getDurationDays(),
                 item.getQuantity(),
                 item.getInstructions(),
-                item.getSortOrder()
+                item.getSortOrder(),
+                item.getStockItem() == null ? null : item.getStockItem().getId(),
+                item.getDispensedQuantity() == null ? 0 : item.getDispensedQuantity(),
+                item.getPendingQuantity()
         );
     }
 }

@@ -2,7 +2,7 @@ package com.clinic.notification.sse;
 
 import com.clinic.model.enums.Role;
 import com.clinic.security.CustomUserDetails;
-import com.clinic.service.AuditLogService;
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;

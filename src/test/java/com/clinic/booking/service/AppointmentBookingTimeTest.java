@@ -15,7 +15,7 @@ import com.clinic.repository.DailyQueueNumberAllocator;
 import com.clinic.repository.DoctorAvailabilityRepository;
 import com.clinic.repository.PatientRepository;
 import com.clinic.repository.QueueEntryRepository;
-import com.clinic.service.AuditLogService;
+import com.clinic.audit.service.AuditLogService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;

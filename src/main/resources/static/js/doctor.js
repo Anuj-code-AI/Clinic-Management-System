@@ -1,6 +1,7 @@
 (() => {
   const api = window.ClinicApi;
   const auth = window.ClinicAuth;
+  const ui = window.ClinicPortalUI;
 
   const EXPECTED_ROLE = "DOCTOR";
   const POLL_INTERVAL_MS = 15000;
@@ -36,7 +37,7 @@
     availability: document.getElementById("tab-availability"),
   };
 
-  // Queue
+  // Queue Strip & Spotlight
   const queueDateInput = document.getElementById("queue-date");
   const queueStatusFilter = document.getElementById("queue-status-filter");
   const queueSourceFilter = document.getElementById("queue-source-filter");
@@ -44,8 +45,28 @@
   const queueRefreshBtn = document.getElementById("queue-refresh-btn");
   const queueLastUpdated = document.getElementById("queue-last-updated");
   const queueState = document.getElementById("queue-state");
-  const queueTableWrap = document.getElementById("queue-table-wrap");
-  const queueTbody = document.getElementById("queue-tbody");
+  const queueStripWrap = document.getElementById("queue-strip-wrap");
+  const queueStrip = document.getElementById("queue-strip");
+
+  const spotlightEmpty = document.getElementById("spotlight-empty");
+  const spotlightCard = document.getElementById("spotlight-card");
+  const spotlightToken = document.getElementById("spotlight-token");
+  const spotlightName = document.getElementById("spotlight-name");
+  const spotlightMeta = document.getElementById("spotlight-meta");
+  const spotlightStatus = document.getElementById("spotlight-status");
+  const spotlightActiveNotice = document.getElementById("spotlight-active-notice");
+  const spotlightActiveText = document.getElementById("spotlight-active-text");
+  const spotlightJumpActiveBtn = document.getElementById("spotlight-jump-active-btn");
+  const spotlightPrevBtn = document.getElementById("spotlight-prev-btn");
+  const spotlightNextBtn = document.getElementById("spotlight-next-btn");
+  const spotlightCtaGroup = document.getElementById("spotlight-cta-group");
+
+  const snapshotEmpty = document.getElementById("snapshot-empty");
+  const snapshotPane = document.getElementById("snapshot-pane");
+  const consultWaitingNotice = document.getElementById("consult-waiting-notice");
+  const rxiNameInput = document.getElementById("rxi-name");
+  const rxiStockHint = document.getElementById("rxi-stock-hint");
+  const medSuggestions = document.getElementById("med-suggestions");
 
   // Cancel modal
   const cancelModal = document.getElementById("cancel-modal");
@@ -84,11 +105,18 @@
   const rxCreateBtn = document.getElementById("rx-create-btn");
   const rxDetailPane = document.getElementById("rx-detail-pane");
   const rxStatusPill = document.getElementById("rx-status-pill");
+  const rxEditMetaBtn = document.getElementById("rx-edit-meta-btn");
+  const rxMetaView = document.getElementById("rx-meta-view");
+  const rxEditMetaForm = document.getElementById("rx-edit-meta-form");
+  const rxeSaveBtn = document.getElementById("rxe-save-btn");
+  const rxeCancelBtn = document.getElementById("rxe-cancel-btn");
   const rxFinalizeBtn = document.getElementById("rx-finalize-btn");
   const rxVoidBtn = document.getElementById("rx-void-btn");
   const rxItemsList = document.getElementById("rx-items-list");
   const rxAddItemForm = document.getElementById("rx-add-item-form");
   const rxiAddBtn = document.getElementById("rxi-add-btn");
+  const rxiStockLinkPill = document.getElementById("rxi-stock-link-pill");
+  const rxiClearStockBtn = document.getElementById("rxi-clear-stock-btn");
   const rxDeliveryPane = document.getElementById("rx-delivery-pane");
   const rxSendWaBtn = document.getElementById("rx-send-wa-btn");
   const rxRefreshDeliveryBtn = document.getElementById("rx-refresh-delivery-btn");
@@ -143,13 +171,17 @@
   const avSubmitBtn = document.getElementById("av-submit-btn");
 
   let pollTimer = null;
+  let sseClient = null;
   let activeTab = "queue";
   let pendingCancelId = null;
   let confirmResolver = null;
 
+  let queueItems = [];
   let activeQueueEntry = null;
   let activePrescription = null;
   let activeWaConsentGranted = false;
+  let stockCatalogue = [];
+  let selectedStockItem = null;
 
   let patientPage = 0;
   let selectedPatient = null;
@@ -168,9 +200,18 @@
     el.hidden = false;
   }
 
+  function notify(message, type = "info") {
+    if (ui) {
+      ui.showToast(message, type);
+    } else {
+      showAlert(dashboardAlert, message, type);
+    }
+  }
+
   function statusPillClass(status) {
     const s = String(status || "").toLowerCase();
-    if (s === "waiting" || s === "reserved" || s === "draft" || s === "pending") return "status-waiting";
+    if (s === "reserved") return "status-reserved";
+    if (s === "waiting" || s === "draft" || s === "pending") return "status-waiting";
     if (s === "in_consultation" || s === "queued" || s === "submitted" || s === "processing") return "status-in-progress";
     if (s === "completed" || s === "finalized" || s === "delivered" || s === "active" || s === "granted") return "status-completed";
     if (s === "cancelled" || s === "void" || s === "voided" || s === "failed" || s === "undelivered" || s === "inactive") return "status-cancelled";
@@ -218,11 +259,71 @@
 
   function showLoginGate(message = "") {
     stopPolling();
+    stopSse();
+    if (ui) ui.setConnectionStatus(null);
     dashboard.hidden = true;
     authLoading.hidden = true;
     navUserPill.hidden = true;
     authGate.hidden = false;
     showAlert(loginError, message, "error");
+  }
+
+  function startSse() {
+    if (!window.ClinicSse) return;
+    if (!sseClient) {
+      sseClient = window.ClinicSse.createClinicSseClient({
+        onStatusChange: (state, label) => {
+          if (ui) ui.setConnectionStatus(state, label);
+        },
+        onEvent: ({ type }) => {
+          if (dashboard.hidden) return;
+          if (type === "RESYNC_REQUIRED") {
+            loadQueue({ silent: true });
+            loadStockCatalogue();
+            if (activeTab === "patients") loadPatients();
+            return;
+          }
+          if (
+            type === "WALK_IN_REGISTERED" ||
+            type === "QUEUE_ENTRY_CHECKED_IN" ||
+            type === "QUEUE_ENTRY_SKIPPED" ||
+            type === "QUEUE_ENTRY_CANCELLED" ||
+            type === "QUEUE_RESERVATION_EXPIRED" ||
+            type === "CONSULTATION_STARTED" ||
+            type === "CONSULTATION_COMPLETED"
+          ) {
+            loadQueue({ silent: true });
+            return;
+          }
+          if (type === "PRESCRIPTION_FINALIZED" || type === "PRESCRIPTION_VOIDED") {
+            if (activeQueueEntry) {
+              loadPrescriptionForQueueEntry(activeQueueEntry.id, activeQueueEntry.status);
+              loadConsultationHistory(activeQueueEntry.patientId);
+            }
+            return;
+          }
+          if (type === "STOCK_UPDATED") {
+            loadStockCatalogue();
+            return;
+          }
+          if (
+            type === "PATIENT_CREATED" ||
+            type === "PATIENT_UPDATED" ||
+            type === "PATIENT_ACTIVATED" ||
+            type === "PATIENT_DEACTIVATED"
+          ) {
+            if (activeTab === "patients") loadPatients();
+          }
+        },
+      });
+    }
+    sseClient.start();
+  }
+
+  function stopSse() {
+    if (sseClient) {
+      sseClient.stop();
+    }
   }
 
   function showDashboard(user) {
@@ -238,18 +339,32 @@
     const today = api.getTodayIST();
     doctorTodayLabel.textContent = api.formatDateOnly(today);
     queueDateInput.value = today;
+    loadStockCatalogue();
     loadQueue();
+    startSse();
     startPolling();
+  }
+
+  async function loadStockCatalogue() {
+    try {
+      const items = await api.get("/api/v1/stock/items");
+      stockCatalogue = Array.isArray(items) ? items : [];
+    } catch {
+      stockCatalogue = [];
+    }
   }
 
   function startPolling() {
     stopPolling();
     pollTimer = setInterval(() => {
+      if (sseClient && sseClient.isLive()) return;
       if (!document.hidden && activeTab === "queue" && !dashboard.hidden) {
         loadQueue({ silent: true });
       }
     }, POLL_INTERVAL_MS);
   }
+
+  window.addEventListener("beforeunload", stopSse);
 
   function stopPolling() {
     if (pollTimer) {
@@ -280,9 +395,13 @@
 
   async function loadQueue({ silent = false } = {}) {
     if (!silent) {
-      queueState.textContent = "Loading queue...";
-      queueState.hidden = false;
-      queueTableWrap.hidden = true;
+      if (ui) {
+        ui.renderLoading(queueState, "Loading queue...");
+      } else {
+        queueState.textContent = "Loading queue...";
+        queueState.hidden = false;
+      }
+      queueStripWrap.hidden = true;
     }
 
     const selectedDate = queueDateInput.value || api.getTodayIST();
@@ -297,6 +416,7 @@
     try {
       const pageData = await api.get(`/api/v1/queue?${params.toString()}`);
       const items = Array.isArray(pageData?.content) ? pageData.content : [];
+      queueItems = items;
       queueLastUpdated.textContent = `Updated ${api.formatDateTimeIST(new Date().toISOString())}`;
 
       // Update KPI counts from loaded queue
@@ -305,61 +425,182 @@
       kpiCompleted.textContent = String(items.filter((e) => e.status === "COMPLETED").length);
 
       if (items.length === 0) {
-        queueState.textContent = "No queue entries match the current filters.";
-        queueState.hidden = false;
-        queueTableWrap.hidden = true;
+        if (ui) {
+          ui.renderEmpty(queueState, "No queue entries match the current filters.", "Try clearing filters or selecting another date.");
+        } else {
+          queueState.textContent = "No queue entries match the current filters.";
+          queueState.hidden = false;
+        }
+        queueStripWrap.hidden = true;
+        renderSpotlight(null);
         return;
       }
 
-      queueTbody.innerHTML = items
-        .map((entry) => {
-          const canCheckIn = entry.status === "RESERVED";
-          const canStart = entry.status === "WAITING" || entry.status === "SKIPPED";
-          const canComplete = entry.status === "IN_CONSULTATION";
-          const canSkip = entry.status === "WAITING";
-          const canCancel = entry.status === "RESERVED" || entry.status === "WAITING" || entry.status === "SKIPPED";
-          const isSelected = activeQueueEntry && activeQueueEntry.id === entry.id;
+      // Preserve current selection if still in list; otherwise pick active consultation or first item
+      let selected = activeQueueEntry ? items.find((e) => e.id === activeQueueEntry.id) : null;
+      if (!selected && !activeQueueEntry) {
+        selected = items.find((e) => e.status === "IN_CONSULTATION") || items.find((e) => e.status === "WAITING") || items[0];
+        if (selected) {
+          await selectQueueEntry(selected, { loadDetails: true });
+        }
+      } else if (selected) {
+        activeQueueEntry = selected;
+        renderSpotlight(selected);
+      }
 
-          return `
-            <tr class="${isSelected ? "row-selected" : ""}">
-              <td><strong>#${api.escapeHtml(entry.queueNumber)}</strong></td>
-              <td>
-                <div>${api.escapeHtml(entry.patientName)}</div>
-                <div class="slot-meta mono">${api.escapeHtml(entry.patientPhone)}</div>
-              </td>
-              <td>${api.escapeHtml(entry.source)}</td>
-              <td><span class="status-pill ${statusPillClass(entry.status)}">${api.escapeHtml(entry.status)}</span></td>
-              <td>
-                <div class="table-actions">
-                  ${canCheckIn ? `<button type="button" class="btn btn-secondary btn-xs" data-qaction="check-in" data-id="${api.escapeHtml(entry.id)}">Check In</button>` : ""}
-                  ${canStart ? `<button type="button" class="btn btn-primary btn-xs" data-qaction="start" data-id="${api.escapeHtml(entry.id)}" data-patient="${api.escapeHtml(entry.patientId)}" data-qnum="${api.escapeHtml(entry.queueNumber)}">Start</button>` : ""}
-                  ${canComplete ? `<button type="button" class="btn btn-primary btn-xs" data-qaction="complete" data-id="${api.escapeHtml(entry.id)}">Complete</button>` : ""}
-                  <button type="button" class="btn btn-secondary btn-xs" data-consult="${api.escapeHtml(entry.id)}" data-patient="${api.escapeHtml(entry.patientId)}" data-qnum="${api.escapeHtml(entry.queueNumber)}">Consult / Rx</button>
-                  ${canSkip ? `<button type="button" class="btn btn-secondary btn-xs" data-qaction="skip" data-id="${api.escapeHtml(entry.id)}">Skip</button>` : ""}
-                  ${canCancel ? `<button type="button" class="btn btn-danger btn-xs" data-qaction="cancel" data-id="${api.escapeHtml(entry.id)}">Cancel</button>` : ""}
-                </div>
-              </td>
-            </tr>`;
-        })
-        .join("");
-
+      renderQueueStrip(items);
       queueState.hidden = true;
-      queueTableWrap.hidden = false;
+      queueStripWrap.hidden = false;
     } catch (err) {
-      queueState.textContent = err?.message || "Failed to load queue.";
-      queueState.hidden = false;
-      queueTableWrap.hidden = true;
+      if (ui) {
+        ui.renderError(queueState, err?.message || "Failed to load queue.");
+      } else {
+        queueState.textContent = err?.message || "Failed to load queue.";
+        queueState.hidden = false;
+      }
+      queueStripWrap.hidden = true;
     }
   }
 
-  queueTbody.addEventListener("click", async (event) => {
-    const consultBtn = event.target.closest("button[data-consult]");
-    if (consultBtn) {
-      await openConsultation(consultBtn.dataset.consult, consultBtn.dataset.patient, consultBtn.dataset.qnum);
-      await loadQueue({ silent: true });
+  function renderQueueStrip(items) {
+    queueStrip.innerHTML = items
+      .map((entry) => {
+        const isSelected = activeQueueEntry && activeQueueEntry.id === entry.id;
+        const isReserved = entry.status === "RESERVED";
+        const isActiveConsult = entry.status === "IN_CONSULTATION";
+        return `
+          <button
+            type="button"
+            role="option"
+            aria-selected="${isSelected ? "true" : "false"}"
+            class="queue-chip-card ${isSelected ? "is-selected" : ""} ${isReserved ? "is-reserved" : ""} ${isActiveConsult ? "is-active-consult" : ""}"
+            data-queue-select="${api.escapeHtml(entry.id)}"
+          >
+            <div class="queue-chip-top">
+              <span class="queue-chip-token">#${api.escapeHtml(entry.queueNumber)}</span>
+              ${isActiveConsult ? `<span class="active-dot">Active</span>` : `<span class="status-pill ${statusPillClass(entry.status)}">${api.escapeHtml(entry.status)}</span>`}
+            </div>
+            <div class="queue-chip-name">${api.escapeHtml(entry.patientName)}</div>
+            <div class="queue-chip-meta">
+              <span>${api.escapeHtml(entry.source === "ONLINE_APPOINTMENT" ? "Online" : "Walk-In")}</span>
+              <span>${api.escapeHtml(entry.checkedInAt ? api.formatDateTimeIST(entry.checkedInAt) : "Not checked in")}</span>
+            </div>
+          </button>`;
+      })
+      .join("");
+  }
+
+  function renderSpotlight(entry) {
+    if (!entry) {
+      spotlightEmpty.hidden = false;
+      spotlightCard.hidden = true;
       return;
     }
+    spotlightEmpty.hidden = true;
+    spotlightCard.hidden = false;
 
+    spotlightToken.textContent = `#${entry.queueNumber ?? "—"}`;
+    spotlightName.textContent = entry.patientName || "—";
+    spotlightStatus.textContent = entry.status || "—";
+    spotlightStatus.className = `status-pill ${statusPillClass(entry.status)}`;
+
+    const arrivalText = entry.checkedInAt
+      ? `Checked in ${api.formatDateTimeIST(entry.checkedInAt)}`
+      : `Reserved ${api.formatDateTimeIST(entry.createdAt)}`;
+    spotlightMeta.innerHTML = `
+      <span class="mono">${api.escapeHtml(entry.patientPhone || "—")}</span>
+      <span>·</span>
+      <span>${api.escapeHtml(entry.source === "ONLINE_APPOINTMENT" ? "Online Appointment" : "Walk-In")}</span>
+      <span>·</span>
+      <span>${api.escapeHtml(arrivalText)}</span>
+    `;
+
+    // Show notice if another patient is currently IN_CONSULTATION
+    const activeConsult = queueItems.find((e) => e.status === "IN_CONSULTATION");
+    if (activeConsult && activeConsult.id !== entry.id) {
+      spotlightActiveText.textContent = `Active consultation: #${activeConsult.queueNumber} ${activeConsult.patientName}. Navigating does not change queue status.`;
+      spotlightActiveNotice.hidden = false;
+      spotlightJumpActiveBtn.dataset.jumpId = activeConsult.id;
+    } else {
+      spotlightActiveNotice.hidden = true;
+    }
+
+    const idx = queueItems.findIndex((e) => e.id === entry.id);
+    spotlightPrevBtn.disabled = idx <= 0;
+    spotlightNextBtn.disabled = idx < 0 || idx >= queueItems.length - 1;
+
+    const canCheckIn = entry.status === "RESERVED";
+    const canStart = entry.status === "WAITING" || entry.status === "SKIPPED";
+    const canComplete = entry.status === "IN_CONSULTATION";
+    const canSkip = entry.status === "WAITING";
+    const canCancel = entry.status === "RESERVED" || entry.status === "WAITING" || entry.status === "SKIPPED";
+
+    spotlightCtaGroup.innerHTML = `
+      ${canCheckIn ? `<button type="button" class="btn btn-secondary btn-xs" data-qaction="check-in" data-id="${api.escapeHtml(entry.id)}">Check In</button>` : ""}
+      ${canStart ? `<button type="button" class="btn btn-primary btn-xs" data-qaction="start" data-id="${api.escapeHtml(entry.id)}">Start Consultation</button>` : ""}
+      ${canComplete ? `<button type="button" class="btn btn-primary btn-xs" data-qaction="complete" data-id="${api.escapeHtml(entry.id)}">Complete Consultation</button>` : ""}
+      ${canSkip ? `<button type="button" class="btn btn-secondary btn-xs" data-qaction="skip" data-id="${api.escapeHtml(entry.id)}">Skip</button>` : ""}
+      ${canCancel ? `<button type="button" class="btn btn-danger btn-xs" data-qaction="cancel" data-id="${api.escapeHtml(entry.id)}">Cancel</button>` : ""}
+    `;
+  }
+
+  async function selectQueueEntry(entry, { loadDetails = true } = {}) {
+    if (!entry) return;
+    activeQueueEntry = entry;
+    renderQueueStrip(queueItems);
+    renderSpotlight(entry);
+    if (loadDetails) {
+      await openConsultation(entry);
+    }
+  }
+
+  queueStrip.addEventListener("click", async (event) => {
+    const card = event.target.closest("button[data-queue-select]");
+    if (!card) return;
+    const entry = queueItems.find((e) => e.id === card.dataset.queueSelect);
+    if (entry) {
+      await selectQueueEntry(entry, { loadDetails: true });
+    }
+  });
+
+  queueStrip.addEventListener("keydown", async (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    if (!queueItems.length) return;
+    event.preventDefault();
+    const idx = activeQueueEntry ? queueItems.findIndex((e) => e.id === activeQueueEntry.id) : -1;
+    const nextIdx = event.key === "ArrowRight"
+      ? Math.min(queueItems.length - 1, idx + 1)
+      : Math.max(0, idx <= 0 ? 0 : idx - 1);
+    const target = queueItems[nextIdx];
+    if (target) {
+      await selectQueueEntry(target, { loadDetails: true });
+      const btn = queueStrip.querySelector(`button[data-queue-select="${CSS.escape(target.id)}"]`);
+      if (btn) btn.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+    }
+  });
+
+  spotlightPrevBtn.addEventListener("click", async () => {
+    const idx = activeQueueEntry ? queueItems.findIndex((e) => e.id === activeQueueEntry.id) : -1;
+    if (idx > 0) {
+      await selectQueueEntry(queueItems[idx - 1], { loadDetails: true });
+    }
+  });
+
+  spotlightNextBtn.addEventListener("click", async () => {
+    const idx = activeQueueEntry ? queueItems.findIndex((e) => e.id === activeQueueEntry.id) : -1;
+    if (idx >= 0 && idx < queueItems.length - 1) {
+      await selectQueueEntry(queueItems[idx + 1], { loadDetails: true });
+    }
+  });
+
+  spotlightJumpActiveBtn.addEventListener("click", async () => {
+    const target = queueItems.find((e) => e.id === spotlightJumpActiveBtn.dataset.jumpId);
+    if (target) {
+      await selectQueueEntry(target, { loadDetails: true });
+    }
+  });
+
+  spotlightCtaGroup.addEventListener("click", async (event) => {
     const actionBtn = event.target.closest("button[data-qaction]");
     if (!actionBtn) return;
 
@@ -377,14 +618,15 @@
 
     actionBtn.disabled = true;
     try {
-      await api.patch(`/api/v1/queue/${encodeURIComponent(id)}/${action}`);
-      showAlert(dashboardAlert, `Queue action '${action}' completed.`, "success");
+      const updated = await api.patch(`/api/v1/queue/${encodeURIComponent(id)}/${action}`);
+      notify(`Queue action '${action}' completed.`, "success");
       await loadQueue();
-      if (action === "start" && actionBtn.dataset.patient) {
-        await openConsultation(id, actionBtn.dataset.patient, actionBtn.dataset.qnum);
+      const refreshed = queueItems.find((e) => e.id === id) || updated;
+      if (refreshed) {
+        await selectQueueEntry(refreshed, { loadDetails: true });
       }
     } catch (err) {
-      showAlert(dashboardAlert, err?.message || "Queue action failed.");
+      notify(err?.message || "Queue action failed.", "error");
       actionBtn.disabled = false;
     }
   });
@@ -422,10 +664,19 @@
   queueRefreshBtn.addEventListener("click", () => loadQueue());
 
   // Consultation & Prescription
-  async function openConsultation(queueEntryId, patientId, queueNumber = null) {
-    activeQueueEntry = { id: queueEntryId, patientId, queueNumber };
+  async function openConsultation(entryOrId, patientIdArg, queueNumberArg = null) {
+    const entry = typeof entryOrId === "object" && entryOrId !== null
+      ? entryOrId
+      : { id: entryOrId, patientId: patientIdArg, queueNumber: queueNumberArg, status: activeQueueEntry?.status };
+    const queueEntryId = entry.id;
+    const patientId = entry.patientId;
+    const queueNumber = entry.queueNumber;
+
+    activeQueueEntry = entry;
     consultEmpty.hidden = true;
     consultPane.hidden = false;
+    if (snapshotEmpty) snapshotEmpty.hidden = true;
+    if (snapshotPane) snapshotPane.hidden = false;
     if (queueNumber) {
       consultQueueBadge.textContent = `Token #${queueNumber}`;
       consultQueueBadge.hidden = false;
@@ -454,7 +705,7 @@
 
       await Promise.all([
         loadConsultationHistory(patientId),
-        loadPrescriptionForQueueEntry(queueEntryId),
+        loadPrescriptionForQueueEntry(queueEntryId, entry.status),
       ]);
     } catch (err) {
       showAlert(consultError, err?.message || "Failed to load consultation details.");
@@ -574,6 +825,18 @@
     rxHistoryModal.hidden = true;
   });
 
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!rxHistoryModal.hidden) {
+      rxHistoryModal.hidden = true;
+    } else if (!cancelModal.hidden) {
+      cancelModal.hidden = true;
+      pendingCancelId = null;
+    } else if (!confirmModal.hidden) {
+      closeConfirm(false);
+    }
+  });
+
   document.addEventListener("click", (event) => {
     const viewRxBtn = event.target.closest("button[data-view-rx]");
     if (viewRxBtn) {
@@ -594,8 +857,8 @@
         consentType: "WHATSAPP_PRESCRIPTION_DELIVERY",
         granted,
       });
-      await openConsultation(activeQueueEntry.id, activeQueueEntry.patientId, activeQueueEntry.queueNumber);
-      showAlert(dashboardAlert, `WhatsApp delivery consent ${granted ? "granted" : "withdrawn"}.`, "success");
+      await openConsultation(activeQueueEntry);
+      notify(`WhatsApp delivery consent ${granted ? "granted" : "withdrawn"}.`, "success");
     } catch (err) {
       showAlert(consultError, err?.message || "Could not update consent.");
     }
@@ -604,19 +867,26 @@
   cGrantWaBtn.addEventListener("click", () => recordWaConsent(true));
   cWithdrawWaBtn.addEventListener("click", () => recordWaConsent(false));
 
-  async function loadPrescriptionForQueueEntry(queueEntryId) {
+  async function loadPrescriptionForQueueEntry(queueEntryId, queueStatus = null) {
     activePrescription = null;
     rxCreateForm.hidden = true;
     rxDetailPane.hidden = true;
     rxDeliveryPane.hidden = true;
+    if (consultWaitingNotice) consultWaitingNotice.hidden = true;
+
+    const canPrescribe = !queueStatus || queueStatus === "IN_CONSULTATION" || queueStatus === "COMPLETED";
 
     try {
       const rx = await api.get(`/api/v1/prescriptions/queue-entry/${encodeURIComponent(queueEntryId)}`);
       renderPrescription(rx);
     } catch (err) {
       if (err?.status === 404) {
-        rxCreateForm.reset();
-        rxCreateForm.hidden = false;
+        if (canPrescribe) {
+          rxCreateForm.reset();
+          rxCreateForm.hidden = false;
+        } else if (consultWaitingNotice) {
+          consultWaitingNotice.hidden = false;
+        }
       } else {
         showAlert(consultError, err?.message || "Could not load prescription.");
       }
@@ -640,6 +910,9 @@
     const isDraft = rx.status === "DRAFT";
     const isFinalized = rx.status === "FINALIZED";
 
+    if (rxEditMetaBtn) rxEditMetaBtn.hidden = !isDraft;
+    if (rxEditMetaForm) rxEditMetaForm.hidden = true;
+    if (rxMetaView) rxMetaView.hidden = false;
     rxFinalizeBtn.hidden = !isDraft;
     rxVoidBtn.hidden = !(isDraft || isFinalized);
     rxAddItemForm.hidden = !isDraft;
@@ -649,21 +922,31 @@
       rxItemsList.innerHTML = `<div class="state-box" style="padding: 0.75rem;">No medicines added yet.</div>`;
     } else {
       rxItemsList.innerHTML = items
-        .map(
-          (item) => `
+        .map((item) => {
+          const stockBadge = item.stockItemId
+            ? `<span class="status-pill status-completed" style="font-size: 0.7rem;">Stock-Linked</span>`
+            : `<span class="status-pill status-neutral" style="font-size: 0.7rem;">Manual</span>`;
+          const dispenseInfo =
+            item.dispensedQuantity != null || item.pendingQuantity != null
+              ? ` · Dispensed ${api.escapeHtml(item.dispensedQuantity ?? 0)} / Pending ${api.escapeHtml(item.pendingQuantity ?? item.quantity)}`
+              : "";
+          return `
           <div class="kv-row" style="align-items: center;">
             <div>
-              <strong>${api.escapeHtml(item.medicineName)}</strong>
+              <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                <strong>${api.escapeHtml(item.medicineName)}</strong>
+                ${stockBadge}
+              </div>
               <div class="slot-meta">
                 ${api.escapeHtml(item.dosage)} · ${api.escapeHtml(item.frequency)}
                 ${item.durationDays ? ` · ${api.escapeHtml(item.durationDays)} days` : ""}
-                · Qty ${api.escapeHtml(item.quantity)}
+                · Qty ${api.escapeHtml(item.quantity)}${dispenseInfo}
                 ${item.instructions ? ` · ${api.escapeHtml(item.instructions)}` : ""}
               </div>
             </div>
             ${isDraft ? `<button type="button" class="btn btn-danger btn-xs" data-remove-item="${api.escapeHtml(item.id)}">Remove</button>` : ""}
-          </div>`
-        )
+          </div>`;
+        })
         .join("");
     }
 
@@ -723,6 +1006,61 @@
     }
   });
 
+  // Edit Draft Metadata (PATCH /api/v1/prescriptions/{id})
+  if (rxEditMetaBtn && rxEditMetaForm) {
+    rxEditMetaBtn.addEventListener("click", () => {
+      if (!activePrescription || activePrescription.status !== "DRAFT") return;
+      document.getElementById("rxe-diagnosis").value = activePrescription.diagnosis || "";
+      document.getElementById("rxe-notes").value = activePrescription.notes || "";
+      document.getElementById("rxe-followup").value = activePrescription.followUpDate || "";
+      if (rxMetaView) rxMetaView.hidden = true;
+      rxEditMetaForm.hidden = false;
+      document.getElementById("rxe-diagnosis").focus();
+    });
+
+    rxeCancelBtn.addEventListener("click", () => {
+      rxEditMetaForm.hidden = true;
+      if (rxMetaView) rxMetaView.hidden = false;
+    });
+
+    rxEditMetaForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!activePrescription || activePrescription.status !== "DRAFT") return;
+      showAlert(consultError, "");
+
+      const diagVal = document.getElementById("rxe-diagnosis").value.trim();
+      const notesVal = document.getElementById("rxe-notes").value.trim();
+      const followVal = document.getElementById("rxe-followup").value;
+
+      const payload = {
+        diagnosis: diagVal || null,
+        notes: notesVal || null,
+        followUpDate: followVal || null,
+      };
+
+      rxeSaveBtn.disabled = true;
+      try {
+        const updated = await api.patch(`/api/v1/prescriptions/${encodeURIComponent(activePrescription.id)}`, payload);
+        renderPrescription(updated);
+        notify("Prescription draft updated.", "success");
+      } catch (err) {
+        showAlert(consultError, err?.message || "Could not update prescription draft.");
+      } finally {
+        rxeSaveBtn.disabled = false;
+      }
+    });
+  }
+
+  function clearSelectedStockItem() {
+    selectedStockItem = null;
+    if (rxiStockLinkPill) rxiStockLinkPill.hidden = true;
+    if (rxiStockHint) rxiStockHint.textContent = "";
+  }
+
+  if (rxiClearStockBtn) {
+    rxiClearStockBtn.addEventListener("click", clearSelectedStockItem);
+  }
+
   rxAddItemForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!activePrescription) return;
@@ -736,6 +1074,7 @@
       quantity: Number(document.getElementById("rxi-qty").value || 1),
       instructions: document.getElementById("rxi-instructions").value.trim() || null,
       sortOrder: (activePrescription.items || []).length,
+      stockItemId: selectedStockItem ? selectedStockItem.id : null,
     };
 
     if (!payload.medicineName || !payload.dosage || !payload.frequency) {
@@ -748,11 +1087,95 @@
       const updated = await api.post(`/api/v1/prescriptions/${encodeURIComponent(activePrescription.id)}/items`, payload);
       rxAddItemForm.reset();
       document.getElementById("rxi-qty").value = "1";
+      clearSelectedStockItem();
+      if (medSuggestions) medSuggestions.hidden = true;
       renderPrescription(updated);
+      notify("Medicine added to prescription.", "success");
     } catch (err) {
       showAlert(consultError, err?.message || "Could not add medicine item.");
     } finally {
       rxiAddBtn.disabled = false;
+    }
+  });
+
+  // Medicine stock autocomplete & quick-select presets
+  function renderMedSuggestions(query) {
+    if (!medSuggestions) return;
+    const q = String(query || "").trim().toLowerCase();
+    if (!q || stockCatalogue.length === 0) {
+      medSuggestions.hidden = true;
+      medSuggestions.innerHTML = "";
+      return;
+    }
+    const matches = stockCatalogue
+      .filter((item) => item.name && item.name.toLowerCase().includes(q))
+      .slice(0, 8);
+    if (matches.length === 0) {
+      medSuggestions.hidden = true;
+      medSuggestions.innerHTML = "";
+      return;
+    }
+    medSuggestions.innerHTML = matches
+      .map((item) => {
+        const badge = item.expired
+          ? `<span class="status-pill status-cancelled">Expired</span>`
+          : item.lowStock
+          ? `<span class="status-pill status-waiting">Low: ${api.escapeHtml(item.quantityOnHand)} ${api.escapeHtml(item.unit)}</span>`
+          : `<span class="status-pill status-completed">In stock: ${api.escapeHtml(item.quantityOnHand)} ${api.escapeHtml(item.unit)}</span>`;
+        return `
+          <button type="button" class="med-suggestion-item" role="option" data-stock-id="${api.escapeHtml(item.id)}">
+            <span><strong>${api.escapeHtml(item.name)}</strong> <span class="slot-meta">(${api.escapeHtml(item.unit)})</span></span>
+            ${badge}
+          </button>`;
+      })
+      .join("");
+    medSuggestions.hidden = false;
+  }
+
+  if (rxiNameInput) {
+    rxiNameInput.addEventListener("input", () => {
+      if (selectedStockItem && rxiNameInput.value.trim() !== selectedStockItem.name) {
+        clearSelectedStockItem();
+      }
+      renderMedSuggestions(rxiNameInput.value);
+    });
+    rxiNameInput.addEventListener("focus", () => {
+      if (rxiNameInput.value.trim()) renderMedSuggestions(rxiNameInput.value);
+    });
+  }
+
+  if (medSuggestions) {
+    medSuggestions.addEventListener("click", (event) => {
+      const btn = event.target.closest("button[data-stock-id]");
+      if (!btn) return;
+      const item = stockCatalogue.find((s) => s.id === btn.dataset.stockId);
+      if (item && rxiNameInput) {
+        selectedStockItem = item;
+        rxiNameInput.value = item.name;
+        if (rxiStockLinkPill) rxiStockLinkPill.hidden = false;
+        if (rxiStockHint) {
+          rxiStockHint.textContent = item.expired
+            ? `Catalogue: Expired (${item.quantityOnHand} ${item.unit})`
+            : `Catalogue: ${item.quantityOnHand} ${item.unit}${item.lowStock ? " (Low stock)" : ""}`;
+        }
+      }
+      medSuggestions.hidden = true;
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    if (medSuggestions && !event.target.closest(".med-autocomplete-wrap")) {
+      medSuggestions.hidden = true;
+    }
+    const presetBtn = event.target.closest("button[data-preset-val]");
+    if (presetBtn) {
+      const group = presetBtn.closest("[data-preset-target]");
+      const targetId = group?.dataset.presetTarget;
+      const input = targetId ? document.getElementById(targetId) : null;
+      if (input) {
+        input.value = presetBtn.dataset.presetVal || "";
+        input.focus();
+      }
     }
   });
 

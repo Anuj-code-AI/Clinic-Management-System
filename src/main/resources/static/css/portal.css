@@ -1,14 +1,144 @@
-/* AyurCare Internal Portals — Shares design tokens with style.css */
+/* AyurCare Internal Portals — Scoped Design System & Light/Dark Theme Tokens */
+
+html[data-portal-theme="light"] body.portal-body,
+body.portal-body {
+    --bg: #f4f7f7;
+    --surface: #ffffff;
+    --surface-elevated: #ffffff;
+    --surface-tint: #edf4f4;
+    --surface-hover: #e5efef;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-soft: #64748b;
+    --border: #d8e3e3;
+    --border-strong: #bfd0d0;
+    --primary: #0f766e;
+    --primary-dark: #115e59;
+    --primary-soft: #ccfbf1;
+    --primary-contrast: #ffffff;
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
+    --danger-soft: #fef2f2;
+    --danger-border: #fecaca;
+    --danger-text: #991b1b;
+    --success-soft: #f0fdf4;
+    --success-border: #bbf7d0;
+    --success-text: #166534;
+    --warning-soft: #fffbeb;
+    --warning-border: #fde68a;
+    --warning-text: #92400e;
+    --info-soft: #eff6ff;
+    --info-border: #bfdbfe;
+    --info-text: #1e40af;
+    --navbar-bg: rgba(255, 255, 255, 0.9);
+    --focus-ring: rgba(15, 118, 110, 0.28);
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 22px 48px -12px rgba(15, 23, 42, 0.16);
+    color-scheme: light;
+}
+
+html[data-portal-theme="dark"] {
+    background-color: #0b1215;
+    color-scheme: dark;
+}
+
+html[data-portal-theme="dark"] body.portal-body {
+    --bg: #0b1215;
+    --surface: #111b20;
+    --surface-elevated: #16232a;
+    --surface-tint: #17252c;
+    --surface-hover: #1e3039;
+    --text: #e6eef2;
+    --text-muted: #9fb2be;
+    --text-soft: #788d9b;
+    --border: #243640;
+    --border-strong: #324a57;
+    --primary: #14b8a6;
+    --primary-dark: #2dd4bf;
+    --primary-soft: rgba(20, 184, 166, 0.16);
+    --primary-contrast: #06211e;
+    --danger: #ef4444;
+    --danger-hover: #dc2626;
+    --danger-soft: rgba(239, 68, 68, 0.14);
+    --danger-border: rgba(239, 68, 68, 0.35);
+    --danger-text: #fca5a5;
+    --success-soft: rgba(34, 197, 94, 0.14);
+    --success-border: rgba(34, 197, 94, 0.35);
+    --success-text: #86efac;
+    --warning-soft: rgba(245, 158, 11, 0.14);
+    --warning-border: rgba(245, 158, 11, 0.35);
+    --warning-text: #fcd34d;
+    --info-soft: rgba(59, 130, 246, 0.14);
+    --info-border: rgba(59, 130, 246, 0.35);
+    --info-text: #93c5fd;
+    --navbar-bg: rgba(17, 27, 32, 0.9);
+    --focus-ring: rgba(45, 212, 191, 0.32);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 10px 26px -6px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 24px 52px -12px rgba(0, 0, 0, 0.65);
+}
 
 .portal-body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    background: var(--bg);
+    color: var(--text);
+}
+
+.portal-body .container {
+    width: min(1440px, calc(100% - 2rem));
+}
+
+.portal-body .navbar {
+    background: var(--navbar-bg);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+}
+
+.portal-body .brand {
+    color: var(--text);
+}
+
+.portal-body .brand-text span {
+    color: var(--primary);
+}
+
+.portal-body .user-pill {
+    background: var(--surface-tint);
+    border: 1px solid var(--border);
+    color: var(--text);
+}
+
+.portal-body .user-name {
+    color: var(--text);
+}
+
+.portal-body .user-status {
+    color: var(--text-muted);
+}
+
+.portal-body .btn-logout {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.portal-body .btn-logout:hover {
+    border-color: var(--danger);
+    color: var(--danger-text);
 }
 
 .portal-main {
     flex: 1;
-    padding: 1.75rem 0 3rem;
+    padding: 1.5rem 0 3rem;
+}
+
+.portal-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
 }
 
 .portal-role-badge {
@@ -20,7 +150,7 @@
     background: var(--primary-soft);
     color: var(--primary-dark);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -29,7 +159,8 @@
 .portal-nav-right {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.65rem;
+    flex-wrap: wrap;
 }
 
 /* Auth Gate */
@@ -127,21 +258,21 @@
 }
 
 .alert-error {
-    background: #fef2f2;
-    border-color: #fecaca;
-    color: #991b1b;
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
 }
 
 .alert-success {
-    background: #f0fdf4;
-    border-color: #bbf7d0;
-    color: #166534;
+    background: var(--success-soft);
+    border-color: var(--success-border);
+    color: var(--success-text);
 }
 
 .alert-warning {
-    background: #fffbeb;
-    border-color: #fde68a;
-    color: #92400e;
+    background: var(--warning-soft);
+    border-color: var(--warning-border);
+    color: var(--warning-text);
 }
 
 .alert-info {
@@ -245,7 +376,15 @@
     border-radius: var(--radius-sm);
     font-family: var(--font-body);
     font-size: 0.9rem;
+    color: var(--text);
     background: var(--surface);
+}
+
+.toolbar input:focus,
+.toolbar select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 /* Tables */
@@ -286,7 +425,7 @@
 }
 
 .data-table tbody tr:hover {
-    background: rgba(238, 246, 246, 0.5);
+    background: var(--surface-tint);
 }
 
 .table-actions {
@@ -310,16 +449,22 @@
 .status-waiting,
 .status-draft,
 .status-pending {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--warning-soft);
+    color: var(--warning-text);
+}
+
+.status-reserved {
+    background: var(--surface-tint);
+    color: var(--text);
+    border: 1px dashed var(--border-strong);
 }
 
 .status-checked-in,
 .status-in-progress,
 .status-queued,
 .status-submitted {
-    background: #dbeafe;
-    color: #1e40af;
+    background: var(--info-soft);
+    color: var(--info-text);
 }
 
 .status-completed,
@@ -327,8 +472,8 @@
 .status-delivered,
 .status-active,
 .status-granted {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--success-soft);
+    color: var(--success-text);
 }
 
 .status-cancelled,
@@ -336,14 +481,14 @@
 .status-failed,
 .status-inactive,
 .status-withdrawn {
-    background: #fee2e2;
-    color: #991b1b;
+    background: var(--danger-soft);
+    color: var(--danger-text);
 }
 
 .status-skipped,
 .status-neutral {
-    background: #f1f5f9;
-    color: #475569;
+    background: var(--surface-tint);
+    color: var(--text-muted);
 }
 
 /* Button variants */
@@ -445,8 +590,9 @@
 .secret-reveal-box {
     padding: 1rem;
     border-radius: var(--radius-sm);
-    background: #fffbeb;
-    border: 1.5px solid #f59e0b;
+    background: var(--warning-soft);
+    border: 1.5px solid var(--warning-border);
+    color: var(--text);
     margin-top: 1rem;
 }
 
@@ -675,21 +821,540 @@
     background: rgba(15, 118, 110, 0.08) !important;
 }
 
+/* Theme Toggle & Header Controls */
+.theme-toggle-btn,
+.mobile-nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.theme-toggle-btn:hover,
+.mobile-nav-toggle:hover {
+    border-color: var(--primary);
+    background: var(--surface-tint);
+}
+
+.theme-toggle-btn:focus-visible,
+.mobile-nav-toggle:focus-visible,
+.toast-close:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.mobile-nav-toggle {
+    display: none;
+}
+
+.sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+}
+
+/* Connection Status Pill */
+.conn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+}
+
+.conn-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.conn-pill.conn-live {
+    background: var(--success-soft);
+    border-color: var(--success-border);
+    color: var(--success-text);
+}
+
+.conn-pill.conn-reconnecting {
+    background: var(--warning-soft);
+    border-color: var(--warning-border);
+    color: var(--warning-text);
+}
+
+.conn-pill.conn-offline {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+}
+
+/* Loading / Empty / Error States */
+.state-loading {
+    display: grid;
+    justify-items: center;
+    gap: 0.6rem;
+}
+
+.spinner {
+    width: 24px;
+    height: 24px;
+    border: 2.5px solid var(--border);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: portalSpin 0.75s linear infinite;
+}
+
+@keyframes portalSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.state-title {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.state-subtitle {
+    margin-top: 0.25rem;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+}
+
+.state-error .state-title {
+    color: var(--danger-text);
+}
+
+/* Toast Notifications */
+.toast-stack {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 95;
+    display: grid;
+    gap: 0.55rem;
+    width: min(360px, calc(100vw - 2rem));
+}
+
+.toast {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem 0.95rem;
+    border-radius: var(--radius-sm);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    font-size: 0.88rem;
+    color: var(--text);
+}
+
+.toast-success {
+    border-left: 4px solid #16a34a;
+}
+
+.toast-error {
+    border-left: 4px solid var(--danger);
+}
+
+.toast-warning {
+    border-left: 4px solid #d97706;
+}
+
+.toast-info {
+    border-left: 4px solid var(--primary);
+}
+
+.toast-close {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.2rem;
+}
+
+/* Quick Filter Chips & Token Badges */
+.quick-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.85rem;
+}
+
+.chip-btn {
+    padding: 0.34rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.chip-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary-dark);
+}
+
+.chip-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-contrast);
+}
+
+.chip-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.token-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    padding: 0.25rem 0.55rem;
+    border-radius: 8px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.86rem;
+}
+
+.token-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.45rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+/* =========================================================
+   Doctor Queue Strip & Patient Spotlight Workspace
+   ========================================================= */
+.queue-strip-panel {
+    margin-bottom: 1.25rem;
+    padding: 1rem 1.2rem;
+}
+
+.queue-strip-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.queue-strip {
+    display: flex;
+    gap: 0.65rem;
+    overflow-x: auto;
+    padding: 0.25rem 0.15rem 0.55rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+}
+
+.queue-chip-card {
+    flex: 0 0 auto;
+    min-width: 178px;
+    max-width: 220px;
+    scroll-snap-align: start;
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.queue-chip-card:hover {
+    border-color: var(--primary);
+    background: var(--surface-tint);
+}
+
+.queue-chip-card:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.queue-chip-card.is-reserved {
+    border-style: dashed;
+}
+
+.queue-chip-card.is-selected {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: var(--shadow-sm);
+}
+
+.queue-chip-card.is-active-consult {
+    box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.queue-chip-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+}
+
+.queue-chip-token {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.88rem;
+    color: var(--primary-dark);
+}
+
+.queue-chip-name {
+    font-weight: 700;
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.queue-chip-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.active-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--info-text);
+}
+
+.active-dot::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.doctor-workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.patient-spotlight {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-tint) 100%);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.4rem 1.5rem;
+    box-shadow: var(--shadow-md);
+    margin-bottom: 1.25rem;
+    display: grid;
+    gap: 1rem;
+}
+
+.spotlight-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.spotlight-identity {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.spotlight-token {
+    display: grid;
+    place-items: center;
+    min-width: 64px;
+    height: 64px;
+    padding: 0 0.75rem;
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    color: var(--primary-contrast);
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.spotlight-name {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--text);
+}
+
+.spotlight-meta {
+    margin-top: 0.25rem;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+}
+
+.spotlight-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
+}
+
+.spotlight-nav-group,
+.spotlight-cta-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+/* Medicine Search & Presets */
+.med-autocomplete-wrap {
+    position: relative;
+}
+
+.med-suggestions-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    max-height: 220px;
+    overflow-y: auto;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+}
+
+.med-suggestion-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.55rem 0.75rem;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.med-suggestion-item:last-child {
+    border-bottom: none;
+}
+
+.med-suggestion-item:hover,
+.med-suggestion-item:focus-visible {
+    background: var(--surface-tint);
+    outline: none;
+}
+
+.preset-chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+}
+
+.preset-chip {
+    padding: 0.18rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.preset-chip:hover {
+    border-color: var(--primary);
+    color: var(--primary-dark);
+}
+
 @media (max-width: 1024px) {
+    .doctor-workspace-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 1024px) {
+    .mobile-nav-toggle {
+        display: inline-flex;
+    }
     .workspace-shell {
         grid-template-columns: 1fr;
     }
     .workspace-sidebar {
-        position: static;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.45rem;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 60;
+        width: min(270px, 82vw);
+        border-radius: 0;
+        border-left: none;
+        border-top: none;
+        border-bottom: none;
+        padding: 1.25rem 0.9rem;
+        align-content: start;
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
     }
-    .sidebar-section-label {
-        display: none;
-    }
-    .sidebar-nav-btn {
-        width: auto;
+    .workspace-sidebar.is-open {
+        transform: translateX(0);
+        box-shadow: var(--shadow-lg);
     }
     .kpi-strip {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -699,5 +1364,63 @@
 @media (max-width: 640px) {
     .kpi-strip {
         grid-template-columns: 1fr;
+    }
+    .portal-body .container {
+        width: calc(100% - 1rem);
+    }
+    .portal-body .nav-inner {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding-block: 0.55rem;
+    }
+    .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .toolbar input,
+    .toolbar select {
+        width: 100%;
+        min-width: 0;
+    }
+    .kv-row {
+        flex-wrap: wrap;
+        gap: 0.35rem 0.75rem;
+    }
+    .patient-spotlight {
+        padding: 1rem;
+    }
+    .spotlight-token {
+        min-width: 52px;
+        height: 52px;
+        font-size: 1.2rem;
+    }
+    .spotlight-name {
+        font-size: 1.22rem;
+    }
+    .modal-card {
+        padding: 1.15rem;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+}
+
+.portal-body a:focus-visible,
+.portal-body button:focus-visible,
+.portal-body input:focus-visible,
+.portal-body select:focus-visible,
+.portal-body textarea:focus-visible,
+.portal-body [tabindex]:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        animation: none;
+    }
+    .workspace-sidebar,
+    .sidebar-nav-btn,
+    .theme-toggle-btn {
+        transition: none;
     }
 }

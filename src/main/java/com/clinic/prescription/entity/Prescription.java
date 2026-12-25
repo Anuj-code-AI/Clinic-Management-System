@@ -126,6 +126,14 @@ public class Prescription {
         return prescription;
     }
 
+    public void updateDraftMetadata(String diagnosis, String notes, LocalDate followUpDate) {
+        ensureDraft();
+        this.diagnosis = diagnosis;
+        this.notes = notes;
+        this.followUpDate = followUpDate;
+        this.updatedAt = Instant.now();
+    }
+
     public void addItem(PrescriptionItem item) {
         ensureDraft();
 
@@ -162,6 +170,9 @@ public class Prescription {
             );
         }
 
+        if (items.stream().anyMatch(item -> item.getDispensedQuantity() != null && item.getDispensedQuantity() > 0)) {
+            throw new ResourceConflictException("Dispensed prescription items must be reversed before the prescription can be voided");
+        }
         this.status = PrescriptionStatus.VOID;
         this.updatedAt = Instant.now();
     }

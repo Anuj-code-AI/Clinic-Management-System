@@ -26,6 +26,10 @@
     return Boolean(accessToken);
   }
 
+  function getAccessToken() {
+    return accessToken;
+  }
+
   function onAuthExpired(handler) {
     authExpiredHandler = typeof handler === "function" ? handler : null;
   }
@@ -236,6 +240,7 @@
     setAccessToken,
     clearAccessToken,
     hasAccessToken,
+    getAccessToken,
     onAuthExpired,
     refreshAccessToken,
     request,

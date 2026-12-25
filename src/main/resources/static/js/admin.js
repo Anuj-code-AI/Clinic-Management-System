@@ -1,6 +1,7 @@
 (() => {
   const api = window.ClinicApi;
   const auth = window.ClinicAuth;
+  const ui = window.ClinicPortalUI;
 
   const EXPECTED_ROLE = "ADMIN";
   const AUDIT_POLL_MS = 8000;
@@ -50,9 +51,16 @@
   const adminPatientsState = document.getElementById("admin-patients-state");
   const adminPatientsTableWrap = document.getElementById("admin-patients-table-wrap");
   const adminPatientsTbody = document.getElementById("admin-patients-tbody");
+  const adminPatientsPagination = document.getElementById("admin-patients-pagination");
+  const adminPatientsPageInfo = document.getElementById("admin-patients-page-info");
+  const adminPatientsPrevBtn = document.getElementById("admin-patients-prev-btn");
+  const adminPatientsNextBtn = document.getElementById("admin-patients-next-btn");
 
   // Users
   const usersRefreshBtn = document.getElementById("users-refresh-btn");
+  const usersSearchInput = document.getElementById("users-search");
+  const usersRoleFilter = document.getElementById("users-role-filter");
+  const usersStatusFilter = document.getElementById("users-status-filter");
   const usersState = document.getElementById("users-state");
   const usersTableWrap = document.getElementById("users-table-wrap");
   const usersTbody = document.getElementById("users-tbody");
@@ -70,7 +78,16 @@
   const auditLastUpdated = document.getElementById("audit-last-updated");
   const auditPollToggle = document.getElementById("audit-poll-toggle");
   const auditRefreshBtn = document.getElementById("audit-refresh-btn");
-  const auditFilterInput = document.getElementById("audit-filter");
+  const auditFilterForm = document.getElementById("audit-filter-form");
+  const auditActorInput = document.getElementById("audit-f-actor");
+  const auditActionInput = document.getElementById("audit-f-action");
+  const auditEntityTypeInput = document.getElementById("audit-f-entity-type");
+  const auditEntityIdInput = document.getElementById("audit-f-entity-id");
+  const auditFromInput = document.getElementById("audit-f-from");
+  const auditToInput = document.getElementById("audit-f-to");
+  const auditSizeSelect = document.getElementById("audit-f-size");
+  const auditClearBtn = document.getElementById("audit-f-clear");
+  const auditFilterError = document.getElementById("audit-filter-error");
   const auditState = document.getElementById("audit-state");
   const auditTableWrap = document.getElementById("audit-table-wrap");
   const auditTbody = document.getElementById("audit-tbody");
@@ -78,6 +95,8 @@
   const auditPageInfo = document.getElementById("audit-page-info");
   const auditPrevBtn = document.getElementById("audit-prev-btn");
   const auditNextBtn = document.getElementById("audit-next-btn");
+  const auditDetailModal = document.getElementById("audit-detail-modal");
+  const auditModalClose = document.getElementById("audit-modal-close");
 
   let activeTab = "users";
   let auditPollTimer = null;
@@ -85,6 +104,9 @@
   let auditPage = 0;
   let auditTotalPages = 1;
   let cachedAuditRows = [];
+  let cachedUsers = [];
+  let adminPatientPage = 0;
+  let adminPatientTotalPages = 1;
   let confirmResolver = null;
 
   function askConfirm({ title, message, confirmLabel = "Confirm", danger = false }) {
@@ -112,6 +134,7 @@
   confirmModalOk.addEventListener("click", () => closeConfirm(true));
 
   function showAlert(el, message, type = "error") {
+    if (!el) return;
     if (!message) {
       el.hidden = true;
       el.textContent = "";
@@ -120,6 +143,14 @@
     el.className = `alert alert-${type}`;
     el.textContent = message;
     el.hidden = false;
+  }
+
+  function notify(message, type = "info") {
+    if (ui) {
+      ui.showToast(message, type);
+    } else {
+      showAlert(dashboardAlert, message, type);
+    }
   }
 
   function showLoginGate(message = "") {
@@ -189,49 +220,86 @@
   });
 
   // Users
+  function renderUsers() {
+    const q = (usersSearchInput?.value || "").trim().toLowerCase();
+    const roleFilter = usersRoleFilter?.value || "";
+    const statusFilter = usersStatusFilter?.value || "";
+
+    const filtered = cachedUsers.filter((u) => {
+      if (roleFilter && u.role !== roleFilter) return false;
+      if (statusFilter === "true" && !u.active) return false;
+      if (statusFilter === "false" && u.active) return false;
+      if (q) {
+        const hay = `${u.username || ""} ${u.email || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      if (ui) {
+        ui.renderEmpty(usersState, "No users match the current filters.", "Try clearing search or role filters.");
+      } else {
+        usersState.textContent = "No users found.";
+        usersState.hidden = false;
+      }
+      usersTableWrap.hidden = true;
+      return;
+    }
+
+    usersTbody.innerHTML = filtered
+      .map(
+        (u) => `
+        <tr>
+          <td><strong>${api.escapeHtml(u.username)}</strong></td>
+          <td>${api.escapeHtml(u.email)}</td>
+          <td><span class="portal-role-badge">${api.escapeHtml(u.role)}</span></td>
+          <td><span class="status-pill ${u.active ? "status-active" : "status-inactive"}">${u.active ? "Active" : "Inactive"}</span></td>
+          <td>${api.escapeHtml(api.formatDateTimeIST(u.createdAt))}</td>
+          <td>
+            <button type="button" class="btn ${u.active ? "btn-danger" : "btn-primary"} btn-xs"
+              data-user-toggle="${api.escapeHtml(u.id)}"
+              data-username="${api.escapeHtml(u.username)}"
+              data-next-active="${!u.active}">
+              ${u.active ? "Deactivate user" : "Activate user"}
+            </button>
+          </td>
+        </tr>`
+      )
+      .join("");
+    usersState.hidden = true;
+    usersTableWrap.hidden = false;
+  }
+
   async function loadUsers() {
-    usersState.textContent = "Loading users...";
-    usersState.hidden = false;
+    if (ui) {
+      ui.renderLoading(usersState, "Loading users...");
+    } else {
+      usersState.textContent = "Loading users...";
+      usersState.hidden = false;
+    }
     usersTableWrap.hidden = true;
     try {
       const list = await api.get("/api/v1/admin/users");
-      const users = Array.isArray(list) ? list : [];
-      if (adminKpiTotal) adminKpiTotal.textContent = String(users.length);
-      if (adminKpiActive) adminKpiActive.textContent = String(users.filter((u) => u.active).length);
-      if (adminKpiDoctors) adminKpiDoctors.textContent = String(users.filter((u) => u.role === "DOCTOR").length);
-      if (adminKpiStaff) adminKpiStaff.textContent = String(users.filter((u) => u.role === "STAFF").length);
-      if (users.length === 0) {
-        usersState.textContent = "No users found.";
-        return;
-      }
-      usersTbody.innerHTML = users
-        .map(
-          (u) => `
-          <tr>
-            <td><strong>${api.escapeHtml(u.username)}</strong></td>
-            <td>${api.escapeHtml(u.email)}</td>
-            <td><span class="portal-role-badge">${api.escapeHtml(u.role)}</span></td>
-            <td><span class="status-pill ${u.active ? "status-active" : "status-inactive"}">${u.active ? "Active" : "Inactive"}</span></td>
-            <td>${api.escapeHtml(api.formatDateTimeIST(u.createdAt))}</td>
-            <td>
-              <button type="button" class="btn ${u.active ? "btn-danger" : "btn-primary"} btn-xs"
-                data-user-toggle="${api.escapeHtml(u.id)}"
-                data-username="${api.escapeHtml(u.username)}"
-                data-next-active="${!u.active}">
-                ${u.active ? "Deactivate user" : "Activate user"}
-              </button>
-            </td>
-          </tr>`
-        )
-        .join("");
-      usersState.hidden = true;
-      usersTableWrap.hidden = false;
+      cachedUsers = Array.isArray(list) ? list : [];
+      if (adminKpiTotal) adminKpiTotal.textContent = String(cachedUsers.length);
+      if (adminKpiActive) adminKpiActive.textContent = String(cachedUsers.filter((u) => u.active).length);
+      if (adminKpiDoctors) adminKpiDoctors.textContent = String(cachedUsers.filter((u) => u.role === "DOCTOR").length);
+      if (adminKpiStaff) adminKpiStaff.textContent = String(cachedUsers.filter((u) => u.role === "STAFF").length);
+      renderUsers();
     } catch (err) {
-      usersState.textContent = err?.message || "Failed to load users.";
+      if (ui) {
+        ui.renderError(usersState, err?.message || "Failed to load users.");
+      } else {
+        usersState.textContent = err?.message || "Failed to load users.";
+      }
     }
   }
 
   usersRefreshBtn.addEventListener("click", loadUsers);
+  if (usersSearchInput) usersSearchInput.addEventListener("input", renderUsers);
+  if (usersRoleFilter) usersRoleFilter.addEventListener("change", renderUsers);
+  if (usersStatusFilter) usersStatusFilter.addEventListener("change", renderUsers);
 
   usersTbody.addEventListener("click", async (event) => {
     const btn = event.target.closest("button[data-user-toggle]");
@@ -253,10 +321,10 @@
     btn.disabled = true;
     try {
       await api.patch(`/api/v1/admin/users/${encodeURIComponent(id)}/active?value=${nextActive}`);
-      showAlert(dashboardAlert, `User ${username} ${nextActive ? "activated" : "deactivated"}.`, "success");
+      notify(`User ${username} ${nextActive ? "activated" : "deactivated"}.`, "success");
       await loadUsers();
     } catch (err) {
-      showAlert(dashboardAlert, err?.message || "Could not update user status.");
+      notify(err?.message || "Could not update user status.", "error");
       btn.disabled = false;
     }
   });
@@ -286,7 +354,7 @@
         tpValue.textContent = created.temporaryPassword;
         tempPasswordBox.hidden = false;
       }
-      showAlert(dashboardAlert, `User ${created.username} created.`, "success");
+      notify(`User ${created.username} created.`, "success");
       await loadUsers();
     } catch (err) {
       showAlert(userCreateError, err?.message || "Could not create user.");
@@ -312,49 +380,159 @@
   tpDismissBtn.addEventListener("click", clearTempPassword);
 
   // Audit logs
+  function auditActionBadgeClass(action) {
+    const a = String(action || "").toUpperCase();
+    if (a.includes("FAIL") || a.includes("DEACTIVATE") || a.includes("DENIED") || a.includes("VOID") || a.includes("CANCEL")) {
+      return "status-cancelled";
+    }
+    if (a.includes("CREATE") || a.includes("ACTIVATE") || a.includes("LOGIN") || a.includes("FINALIZE")) {
+      return "status-completed";
+    }
+    return "status-neutral";
+  }
+
   function renderAuditRows() {
-    const q = auditFilterInput.value.trim().toLowerCase();
-    const rows = q
-      ? cachedAuditRows.filter((r) =>
-          [r.actorUsername, r.action, r.entityType, r.entityId, r.ipAddress, r.details]
-            .filter(Boolean)
-            .some((v) => String(v).toLowerCase().includes(q))
-        )
-      : cachedAuditRows;
+    const rows = cachedAuditRows;
 
     if (rows.length === 0) {
-      auditState.textContent = "No audit log entries match the current view.";
-      auditState.hidden = false;
+      if (ui) {
+        ui.renderEmpty(auditState, "No audit log entries match the current filters.", "Try adjusting or clearing your server-side filters.");
+      } else {
+        auditState.textContent = "No audit log entries match the current filters.";
+        auditState.hidden = false;
+      }
       auditTableWrap.hidden = true;
       return;
     }
 
     auditTbody.innerHTML = rows
-      .map(
-        (r) => `
+      .map((r, idx) => {
+        const rawDetails = r.details || "—";
+        const preview = rawDetails.length > 72 ? `${rawDetails.slice(0, 72)}…` : rawDetails;
+        return `
         <tr>
           <td>${api.escapeHtml(api.formatDateTimeIST(r.createdAt))}</td>
           <td>${api.escapeHtml(r.actorUsername || "—")}</td>
-          <td><strong>${api.escapeHtml(r.action)}</strong></td>
+          <td><span class="status-pill ${auditActionBadgeClass(r.action)}">${api.escapeHtml(r.action)}</span></td>
           <td class="mono">${api.escapeHtml(r.entityType || "—")}${r.entityId ? ` (${api.escapeHtml(r.entityId)})` : ""}</td>
           <td class="mono">${api.escapeHtml(r.ipAddress || "—")}</td>
-          <td>${api.escapeHtml(r.details || "—")}</td>
-        </tr>`
-      )
+          <td>
+            <div class="table-actions" style="align-items: center;">
+              <span>${api.escapeHtml(preview)}</span>
+              <button type="button" class="btn btn-secondary btn-xs" data-audit-detail="${idx}">Inspect</button>
+            </div>
+          </td>
+        </tr>`;
+      })
       .join("");
     auditState.hidden = true;
     auditTableWrap.hidden = false;
   }
 
+  function openAuditDetail(row) {
+    if (!row || !auditDetailModal) return;
+    const actionEl = document.getElementById("audit-modal-action");
+    actionEl.textContent = row.action || "—";
+    actionEl.className = `status-pill ${auditActionBadgeClass(row.action)}`;
+    document.getElementById("audit-modal-time").textContent = api.formatDateTimeIST(row.createdAt);
+    document.getElementById("audit-modal-actor").textContent = row.actorUsername || "—";
+    document.getElementById("audit-modal-entity").textContent = `${row.entityType || "—"}${row.entityId ? ` (${row.entityId})` : ""}`;
+    document.getElementById("audit-modal-ip").textContent = row.ipAddress || "—";
+    document.getElementById("audit-modal-details").textContent = row.details || "No additional details recorded.";
+    auditDetailModal.hidden = false;
+    if (auditModalClose) auditModalClose.focus();
+  }
+
+  auditTbody.addEventListener("click", (event) => {
+    const btn = event.target.closest("button[data-audit-detail]");
+    if (!btn) return;
+    const row = cachedAuditRows[Number(btn.dataset.auditDetail)];
+    if (row) openAuditDetail(row);
+  });
+
+  if (auditModalClose) {
+    auditModalClose.addEventListener("click", () => {
+      auditDetailModal.hidden = true;
+    });
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      if (auditDetailModal && !auditDetailModal.hidden) {
+        auditDetailModal.hidden = true;
+      } else if (!confirmModal.hidden) {
+        closeConfirm(false);
+      }
+    }
+  });
+
+  function buildAuditQueryParams() {
+    showAlert(auditFilterError, "");
+    const rawSize = Number(auditSizeSelect?.value || 50);
+    const clampedSize = Math.min(200, Math.max(1, Number.isFinite(rawSize) ? rawSize : 50));
+
+    const params = new URLSearchParams({
+      page: String(auditPage),
+      size: String(clampedSize),
+      sort: "createdAt,desc",
+    });
+
+    const actor = auditActorInput?.value.trim() || "";
+    const action = auditActionInput?.value.trim() || "";
+    const entityType = auditEntityTypeInput?.value.trim() || "";
+    const entityId = auditEntityIdInput?.value.trim() || "";
+    const fromRaw = auditFromInput?.value || "";
+    const toRaw = auditToInput?.value || "";
+
+    if (actor) params.set("actorUsername", actor);
+    if (action) params.set("action", action);
+    if (entityType) params.set("entityType", entityType);
+    if (entityId) params.set("entityId", entityId);
+
+    let fromDate = null;
+    let toDate = null;
+    if (fromRaw) {
+      fromDate = new Date(fromRaw);
+      if (Number.isNaN(fromDate.getTime())) {
+        throw new Error("Invalid 'From' date/time.");
+      }
+      params.set("from", fromDate.toISOString());
+    }
+    if (toRaw) {
+      toDate = new Date(toRaw);
+      if (Number.isNaN(toDate.getTime())) {
+        throw new Error("Invalid 'To' date/time.");
+      }
+      params.set("to", toDate.toISOString());
+    }
+    if (fromDate && toDate && !(fromDate.getTime() < toDate.getTime())) {
+      throw new Error("'From' date/time must be strictly before 'To' date/time.");
+    }
+
+    return params;
+  }
+
   async function loadAuditLogs({ silent = false } = {}) {
+    let params;
+    try {
+      params = buildAuditQueryParams();
+    } catch (validationErr) {
+      showAlert(auditFilterError, validationErr.message, "error");
+      return;
+    }
+
     if (!silent) {
-      auditState.textContent = "Loading audit logs...";
-      auditState.hidden = false;
+      if (ui) {
+        ui.renderLoading(auditState, "Loading audit logs...");
+      } else {
+        auditState.textContent = "Loading audit logs...";
+        auditState.hidden = false;
+      }
       auditTableWrap.hidden = true;
     }
 
     try {
-      const pageData = await api.get(`/api/v1/admin/audit-logs?page=${auditPage}&size=50&sort=createdAt,desc`);
+      const pageData = await api.get(`/api/v1/admin/audit-logs?${params.toString()}`);
       cachedAuditRows = Array.isArray(pageData?.content) ? pageData.content : [];
       auditTotalPages = Math.max(Number(pageData?.totalPages) || 1, 1);
       auditLastUpdated.textContent = `Updated ${api.formatDateTimeIST(new Date().toISOString())}`;
@@ -366,13 +544,39 @@
 
       renderAuditRows();
     } catch (err) {
-      auditState.textContent = err?.message || "Failed to load audit logs.";
-      auditState.hidden = false;
+      showAlert(auditFilterError, err?.message || "Failed to load audit logs.", "error");
+      if (ui) {
+        ui.renderError(auditState, err?.message || "Failed to load audit logs.");
+      } else {
+        auditState.textContent = err?.message || "Failed to load audit logs.";
+        auditState.hidden = false;
+      }
       auditTableWrap.hidden = true;
     }
   }
 
-  auditFilterInput.addEventListener("input", renderAuditRows);
+  if (auditFilterForm) {
+    auditFilterForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      auditPage = 0;
+      loadAuditLogs();
+    });
+  }
+  if (auditSizeSelect) {
+    auditSizeSelect.addEventListener("change", () => {
+      auditPage = 0;
+      loadAuditLogs();
+    });
+  }
+  if (auditClearBtn) {
+    auditClearBtn.addEventListener("click", () => {
+      if (auditFilterForm) auditFilterForm.reset();
+      if (auditSizeSelect) auditSizeSelect.value = "50";
+      showAlert(auditFilterError, "");
+      auditPage = 0;
+      loadAuditLogs();
+    });
+  }
   auditRefreshBtn.addEventListener("click", () => loadAuditLogs());
   auditPrevBtn.addEventListener("click", () => {
     if (auditPage > 0) {
@@ -399,11 +603,16 @@
 
   // Patient Activation
   async function loadAdminPatients() {
-    adminPatientsState.textContent = "Loading patients...";
-    adminPatientsState.hidden = false;
+    if (ui) {
+      ui.renderLoading(adminPatientsState, "Loading patients...");
+    } else {
+      adminPatientsState.textContent = "Loading patients...";
+      adminPatientsState.hidden = false;
+    }
     adminPatientsTableWrap.hidden = true;
+    if (adminPatientsPagination) adminPatientsPagination.hidden = true;
 
-    const params = new URLSearchParams({ page: "0", size: "50" });
+    const params = new URLSearchParams({ page: String(adminPatientPage), size: "25" });
     const q = adminPatientSearch.value.trim();
     if (q) params.set("search", q);
     if (adminPatientActiveFilter.value !== "") params.set("active", adminPatientActiveFilter.value);
@@ -411,8 +620,13 @@
     try {
       const page = await api.get(`/api/v1/patients?${params.toString()}`);
       const list = Array.isArray(page?.content) ? page.content : [];
+      adminPatientTotalPages = Math.max(1, Number(page?.totalPages || 1));
       if (list.length === 0) {
-        adminPatientsState.textContent = "No patients match the current filters.";
+        if (ui) {
+          ui.renderEmpty(adminPatientsState, "No patients match the current filters.", "Try clearing search or status filters.");
+        } else {
+          adminPatientsState.textContent = "No patients match the current filters.";
+        }
         return;
       }
       adminPatientsTbody.innerHTML = list
@@ -435,14 +649,53 @@
         .join("");
       adminPatientsState.hidden = true;
       adminPatientsTableWrap.hidden = false;
+      if (adminPatientsPagination) {
+        adminPatientsPageInfo.textContent = `Page ${adminPatientPage + 1} of ${adminPatientTotalPages} (${page?.totalElements ?? list.length} total)`;
+        adminPatientsPrevBtn.disabled = adminPatientPage <= 0;
+        adminPatientsNextBtn.disabled = adminPatientPage >= adminPatientTotalPages - 1;
+        adminPatientsPagination.hidden = adminPatientTotalPages <= 1;
+      }
     } catch (err) {
-      adminPatientsState.textContent = err?.message || "Failed to load patients.";
+      if (ui) {
+        ui.renderError(adminPatientsState, err?.message || "Failed to load patients.");
+      } else {
+        adminPatientsState.textContent = err?.message || "Failed to load patients.";
+      }
     }
   }
 
   adminPatientsRefreshBtn.addEventListener("click", loadAdminPatients);
-  adminPatientSearchBtn.addEventListener("click", loadAdminPatients);
-  adminPatientActiveFilter.addEventListener("change", loadAdminPatients);
+  adminPatientSearchBtn.addEventListener("click", () => {
+    adminPatientPage = 0;
+    loadAdminPatients();
+  });
+  adminPatientSearch.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      adminPatientPage = 0;
+      loadAdminPatients();
+    }
+  });
+  adminPatientActiveFilter.addEventListener("change", () => {
+    adminPatientPage = 0;
+    loadAdminPatients();
+  });
+  if (adminPatientsPrevBtn) {
+    adminPatientsPrevBtn.addEventListener("click", () => {
+      if (adminPatientPage > 0) {
+        adminPatientPage -= 1;
+        loadAdminPatients();
+      }
+    });
+  }
+  if (adminPatientsNextBtn) {
+    adminPatientsNextBtn.addEventListener("click", () => {
+      if (adminPatientPage < adminPatientTotalPages - 1) {
+        adminPatientPage += 1;
+        loadAdminPatients();
+      }
+    });
+  }
 
   adminPatientsTbody.addEventListener("click", async (event) => {
     const btn = event.target.closest("button[data-patient-toggle]");
@@ -462,10 +715,10 @@
     btn.disabled = true;
     try {
       await api.patch(`/api/v1/patients/${encodeURIComponent(id)}/${action}`);
-      showAlert(dashboardAlert, `Patient ${name} ${action}d.`, "success");
+      notify(`Patient ${name} ${action}d.`, "success");
       await loadAdminPatients();
     } catch (err) {
-      showAlert(dashboardAlert, err?.message || "Failed to update patient status.");
+      notify(err?.message || "Failed to update patient status.", "error");
       btn.disabled = false;
     }
   });

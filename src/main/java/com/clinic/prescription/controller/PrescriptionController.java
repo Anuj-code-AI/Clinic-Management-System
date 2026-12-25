@@ -5,6 +5,7 @@ import com.clinic.outbox.service.PrescriptionDeliveryStatusService;
 import com.clinic.payload.ApiResponse;
 import com.clinic.prescription.dto.request.AddPrescriptionItemRequest;
 import com.clinic.prescription.dto.request.CreatePrescriptionRequest;
+import com.clinic.prescription.dto.request.UpdatePrescriptionDraftRequest;
 import com.clinic.prescription.dto.response.PrescriptionResponse;
 import com.clinic.prescription.service.PrescriptionService;
 import com.clinic.security.CustomUserDetails;
@@ -42,6 +43,17 @@ public class PrescriptionController {
                         )
                 )
         );
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<ApiResponse<PrescriptionResponse>> updateDraft(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdatePrescriptionDraftRequest request,
+            @AuthenticationPrincipal CustomUserDetails principal,
+            HttpServletRequest httpRequest
+    ) {
+        return ResponseEntity.ok(ApiResponse.success("Prescription draft updated",
+                prescriptionService.updateDraftMetadata(id, request, principal, httpRequest)));
     }
 
     @GetMapping("/{id}")

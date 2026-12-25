@@ -5,7 +5,7 @@ import com.clinic.common.time.TimeProvider;
 import com.clinic.model.entity.QueueEntry;
 import com.clinic.model.enums.QueueStatus;
 import com.clinic.repository.QueueEntryRepository;
-import com.clinic.service.AuditLogService;
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.notification.sse.SseAfterCommitPublisher;
 import com.clinic.notification.sse.SseEventType;
 import com.clinic.model.enums.Role;

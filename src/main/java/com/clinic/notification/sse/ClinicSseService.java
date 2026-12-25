@@ -3,13 +3,13 @@ package com.clinic.notification.sse;
 import com.clinic.common.time.TimeProvider;
 import com.clinic.model.enums.Role;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.Set;
@@ -40,8 +40,6 @@ public class ClinicSseService {
                     new SseBroadcast(event, recipients)
             );
             redis.convertAndSend(SseRedisConfiguration.CHANNEL, payload);
-        } catch (JsonProcessingException exception) {
-            log.error("Could not serialize clinic SSE event {}", type, exception);
         } catch (RuntimeException exception) {
             // The business transaction is already committed. Do not make a
             // successful REST operation appear to have failed because Pub/Sub

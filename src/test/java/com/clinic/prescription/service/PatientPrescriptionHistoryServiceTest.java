@@ -5,6 +5,7 @@ import com.clinic.model.entity.Patient;
 import com.clinic.model.entity.QueueEntry;
 import com.clinic.model.entity.User;
 import com.clinic.model.enums.QueueStatus;
+import com.clinic.notification.sse.SseAfterCommitPublisher;
 import com.clinic.outbox.repository.PrescriptionDeliveryOutboxRepository;
 import com.clinic.outbox.service.PrescriptionDeliveryOutboxService;
 import com.clinic.prescription.controller.PatientPrescriptionController;
@@ -16,7 +17,8 @@ import com.clinic.repository.PatientConsentRepository;
 import com.clinic.repository.PatientRepository;
 import com.clinic.repository.QueueEntryRepository;
 import com.clinic.repository.UserRepository;
-import com.clinic.service.AuditLogService;
+import com.clinic.audit.service.AuditLogService;
+import com.clinic.stock.repository.StockItemRepository;
 import com.clinic.util.ClientIpResolver;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
@@ -55,7 +57,9 @@ class PatientPrescriptionHistoryServiceTest {
                 mock(UserRepository.class),
                 mock(AuditLogService.class),
                 mock(PrescriptionDeliveryOutboxRepository.class),
-                mock(ClientIpResolver.class)
+                mock(ClientIpResolver.class),
+                mock(SseAfterCommitPublisher.class),
+                mock(StockItemRepository.class)
         );
     }
 

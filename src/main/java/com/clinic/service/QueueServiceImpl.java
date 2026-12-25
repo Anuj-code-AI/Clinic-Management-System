@@ -1,6 +1,7 @@
 package com.clinic.service;
 
 import com.clinic.appointment.model.entity.Appointment;
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.dto.response.QueueEntryResponse;
 import com.clinic.exception.exceptions.ResourceNotFoundException;
 import com.clinic.model.entity.QueueEntry;

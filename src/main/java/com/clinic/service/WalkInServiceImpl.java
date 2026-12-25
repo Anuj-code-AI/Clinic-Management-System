@@ -1,5 +1,6 @@
 package com.clinic.service;
 
+import com.clinic.audit.service.AuditLogService;
 import com.clinic.dto.request.WalkInRequest;
 import com.clinic.dto.response.WalkInResponse;
 import com.clinic.exception.exceptions.ResourceNotFoundException;
