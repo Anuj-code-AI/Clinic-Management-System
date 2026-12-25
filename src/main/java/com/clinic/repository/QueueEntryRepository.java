@@ -78,9 +78,9 @@ public interface QueueEntryRepository
       AND qe.appointment_id IS NOT NULL
       AND a.status IN ('BOOKED', 'CONFIRMED')
       AND (
-          (a.appointment_date + a.start_time)
+          (qe.queue_date + INTERVAL '1 day')
           AT TIME ZONE :timezone
-      ) + (:graceMinutes * INTERVAL '1 minute') <= :now
+      ) <= :now
     ORDER BY qe.queue_date, qe.queue_number
     LIMIT :batchSize
     FOR UPDATE OF qe SKIP LOCKED
@@ -88,7 +88,6 @@ public interface QueueEntryRepository
     List<QueueEntry> findExpiredReservationsForUpdate(
             @Param("now") OffsetDateTime now,
             @Param("timezone") String timezone,
-            @Param("graceMinutes") int graceMinutes,
             @Param("batchSize") int batchSize
     );
 }

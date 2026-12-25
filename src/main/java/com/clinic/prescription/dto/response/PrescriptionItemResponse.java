@@ -15,7 +15,8 @@ public record PrescriptionItemResponse(
         Integer sortOrder,
         UUID stockItemId,
         Integer dispensedQuantity,
-        Integer pendingQuantity
+        Integer pendingQuantity,
+        boolean dispensingClosed
 ) {
     public static PrescriptionItemResponse from(PrescriptionItem item) {
         return new PrescriptionItemResponse(
@@ -29,7 +30,8 @@ public record PrescriptionItemResponse(
                 item.getSortOrder(),
                 item.getStockItem() == null ? null : item.getStockItem().getId(),
                 item.getDispensedQuantity() == null ? 0 : item.getDispensedQuantity(),
-                item.getPendingQuantity()
+                item.getPendingQuantity(),
+                item.isDispensingClosed()
         );
     }
 }

@@ -6,6 +6,7 @@ import com.clinic.model.enums.QueueStatus;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.UUID;
 
 public record QueueEntryResponse(
@@ -14,6 +15,9 @@ public record QueueEntryResponse(
         String patientName,
         String patientPhone,
         UUID appointmentId,
+        LocalTime appointmentStartTime,
+        LocalTime appointmentEndTime,
+        String bookingReference,
         LocalDate queueDate,
         Integer queueNumber,
         QueueSource source,
@@ -29,6 +33,15 @@ public record QueueEntryResponse(
                 entry.getPatient().getPhone(),
                 entry.getAppointment() != null
                         ? entry.getAppointment().getId()
+                        : null,
+                entry.getAppointment() != null
+                        ? entry.getAppointment().getStartTime()
+                        : null,
+                entry.getAppointment() != null
+                        ? entry.getAppointment().getEndTime()
+                        : null,
+                entry.getAppointment() != null
+                        ? entry.getAppointment().getBookingReference()
                         : null,
                 entry.getQueueDate(),
                 entry.getQueueNumber(),

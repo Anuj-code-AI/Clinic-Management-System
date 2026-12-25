@@ -12,7 +12,6 @@ import com.clinic.security.CustomUserDetails;
 import com.clinic.util.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -26,6 +25,7 @@ import com.clinic.model.enums.Role;
 import java.util.Set;
 
 import java.time.Instant;
+import com.clinic.repository.DailyQueueNumberAllocator;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
@@ -35,14 +35,12 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class QueueServiceImpl implements QueueService {
 
-    @Value("${app.booking.reservation-grace-period-minutes:10}")
-    private int reservationGracePeriodMinutes;
-
     private final TimeProvider timeProvider;
     private final QueueEntryRepository queueEntryRepository;
     private final AuditLogService auditLogService;
     private final ClientIpResolver clientIpResolver;
     private final SseAfterCommitPublisher ssePublisher;
+    private final DailyQueueNumberAllocator queueNumberAllocator;
 
     @Override
     public Page<QueueEntryResponse> getQueue(
@@ -221,28 +219,20 @@ public class QueueServiceImpl implements QueueService {
             );
         }
 
-        Instant graceCutoff = timeProvider.toClinicInstant(
-                        appointment.getAppointmentDate(),
-                        appointment.getStartTime()
-                )
-                .plusSeconds(gracePeriodMinutes() * 60L);
-
-        if (!now.isBefore(graceCutoff)) {
-            throw new ResourceConflictException(
-                    "The appointment check-in grace period has expired"
-            );
-        }
+        // Late arrivals are not inserted into an earlier appointment-time position.
+        // They receive the next token at the moment staff checks them in.
+        Integer queueNumber = queueNumberAllocator.allocateNextNumber(clinicDate);
 
         // Update appointment and queue entry in the same transaction.
         appointment.markCheckedIn();
-        entry.checkIn();
+        entry.checkIn(queueNumber, now);
 
         audit(
                 principal,
                 request,
                 "QUEUE_ENTRY_CHECKED_IN",
                 entry,
-                "Online appointment reservation checked in"
+                "Online appointment checked in and assigned queue token " + queueNumber
         );
 
         ssePublisher.publish(SseEventType.QUEUE_ENTRY_CHECKED_IN, entry.getId(), Set.of(Role.DOCTOR, Role.STAFF));
@@ -277,13 +267,4 @@ public class QueueServiceImpl implements QueueService {
         );
     }
 
-    private int gracePeriodMinutes() {
-        if (reservationGracePeriodMinutes < 0) {
-            throw new IllegalStateException(
-                    "Reservation grace period cannot be negative"
-            );
-        }
-
-        return reservationGracePeriodMinutes;
-    }
 }

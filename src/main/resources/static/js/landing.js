@@ -40,6 +40,7 @@
   const confApptStatus = document.getElementById("conf-appt-status");
   const confQueueRow = document.getElementById("conf-queue-row");
   const confQueue = document.getElementById("conf-queue");
+  const confQueueNote = document.getElementById("conf-queue-note");
   const confPhone = document.getElementById("conf-phone");
   const bookAnotherBtn = document.getElementById("book-another-btn");
 
@@ -286,9 +287,11 @@
     confApptStatus.textContent = booking.appointmentStatus || "—";
     if (booking.queueNumber !== null && booking.queueNumber !== undefined) {
       confQueueRow.hidden = false;
+      if (confQueueNote) confQueueNote.hidden = true;
       confQueue.textContent = `#${booking.queueNumber}${booking.queueStatus ? ` (${booking.queueStatus})` : ""}`;
     } else {
       confQueueRow.hidden = true;
+      if (confQueueNote) confQueueNote.hidden = false;
     }
     confPhone.textContent = patientData.phone;
     showPanel(stepSuccess);

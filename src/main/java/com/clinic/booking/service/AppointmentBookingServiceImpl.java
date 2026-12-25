@@ -14,7 +14,6 @@ import com.clinic.model.entity.QueueEntry;
 import com.clinic.model.entity.DoctorAvailability;
 import com.clinic.otp.service.OtpService;
 import com.clinic.repository.DoctorAvailabilityRepository;
-import com.clinic.repository.DailyQueueNumberAllocator;
 import com.clinic.repository.PatientRepository;
 import com.clinic.repository.QueueEntryRepository;
 import com.clinic.audit.service.AuditLogService;
@@ -53,7 +52,6 @@ public class AppointmentBookingServiceImpl
     private final DoctorAvailabilityRepository availabilityRepository;
     private final PatientRepository patientRepository;
     private final QueueEntryRepository queueEntryRepository;
-    private final DailyQueueNumberAllocator queueNumberAllocator;
     private final OtpService otpService;
     private final BookingProperties bookingProperties;
     private final TimeProvider timeProvider;
@@ -129,18 +127,12 @@ public class AppointmentBookingServiceImpl
 
             appointment = appointmentRepository.saveAndFlush(appointment);
 
-            // 7. Allocate queue number atomically.
-            // This SQL operation participates in the same transaction.
-            Integer queueNumber = queueNumberAllocator.allocateNextNumber(
-                    request.appointmentDate()
-            );
-
-            // 8. Create reserved queue entry.
+            // 7. Reserve the appointment without allocating a queue number.
+            // A token is assigned only when staff checks the patient in.
             QueueEntry queueEntry = QueueEntry.createOnlineReservation(
                     patient,
                     appointment,
-                    request.appointmentDate(),
-                    queueNumber
+                    request.appointmentDate()
             );
 
             queueEntry = queueEntryRepository.saveAndFlush(queueEntry);
@@ -154,7 +146,7 @@ public class AppointmentBookingServiceImpl
                     appointment.getId().toString(),
                     clientIp,
                     "Booking reference: " + bookingReference
-                            + "; queue number: " + queueNumber
+                            + "; queue number will be assigned at check-in"
             );
 
             return new BookingResponse(
@@ -165,7 +157,7 @@ public class AppointmentBookingServiceImpl
                     appointment.getEndTime(),
                     appointment.getStatus(),
                     queueEntry.getId(),
-                    queueEntry.getQueueNumber(),
+                    null,
                     queueEntry.getStatus(),
                     timeProvider.zoneId().getId()
             );

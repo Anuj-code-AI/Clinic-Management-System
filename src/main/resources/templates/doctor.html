@@ -153,6 +153,10 @@
                         <button type="button" class="sidebar-nav-btn" data-tab="availability">
                             <span>Availability</span>
                         </button>
+                        <div class="sidebar-section-label">Inventory</div>
+                        <button type="button" class="sidebar-nav-btn" data-tab="stock">
+                            <span>Stock Management</span>
+                        </button>
                     </aside>
 
                     <div class="workspace-content">
@@ -189,7 +193,13 @@
 
                                 <div id="queue-state" class="state-box" hidden></div>
                                 <div id="queue-strip-wrap" hidden>
-                                    <div id="queue-strip" class="queue-strip" role="listbox" aria-label="Patient queue" tabindex="0"></div>
+                                    <div id="queue-strip" class="queue-strip" role="listbox" aria-label="Active patient queue" tabindex="0"></div>
+                                </div>
+                                <div id="reserved-strip-wrap" style="margin-top: 0.75rem;" hidden>
+                                    <div class="slot-meta" style="margin-bottom: 0.4rem;">
+                                        <strong>Appointments / Not Arrived</strong> (<span id="reserved-strip-count">0</span>)
+                                    </div>
+                                    <div id="reserved-strip" class="queue-strip" role="listbox" aria-label="Reserved appointments not yet arrived"></div>
                                 </div>
                             </div>
 
@@ -647,6 +657,9 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Tab 4: Stock Management -->
+                        <div id="tab-stock" class="tab-panel" hidden></div>
                     </div>
                 </div>
             </section>
@@ -703,6 +716,7 @@
     <script src="/js/auth.js"></script>
     <script src="/js/portal-ui.js"></script>
     <script src="/js/sse-client.js"></script>
+    <script src="/js/stock-ui.js"></script>
     <script src="/js/doctor.js"></script>
 </body>
 

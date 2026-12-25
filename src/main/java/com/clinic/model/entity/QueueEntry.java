@@ -50,7 +50,7 @@ public class QueueEntry {
     @Column(name = "queue_date", nullable = false)
     private LocalDate queueDate;
 
-    @Column(name = "queue_number", nullable = false)
+    @Column(name = "queue_number")
     private Integer queueNumber;
 
     @Enumerated(EnumType.STRING)
@@ -70,14 +70,13 @@ public class QueueEntry {
     public static QueueEntry createOnlineReservation(
             Patient patient,
             Appointment appointment,
-            LocalDate queueDate,
-            Integer queueNumber
+            LocalDate queueDate
     ) {
         QueueEntry entry = new QueueEntry();
         entry.patient = patient;
         entry.appointment = appointment;
         entry.queueDate = queueDate;
-        entry.queueNumber = queueNumber;
+        entry.queueNumber = null;
         entry.source = QueueSource.ONLINE_APPOINTMENT;
         entry.status = QueueStatus.RESERVED;
         entry.createdAt = Instant.now();
@@ -142,15 +141,19 @@ public class QueueEntry {
         this.status = QueueStatus.CANCELLED;
     }
 
-    public void checkIn() {
+    public void checkIn(Integer queueNumber, Instant checkedInAt) {
         if (this.status != QueueStatus.RESERVED) {
             throw new ResourceConflictException(
                     "Only reserved entries can be checked in"
             );
         }
+        if (queueNumber == null || queueNumber <= 0) {
+            throw new IllegalArgumentException("A positive queue number is required");
+        }
 
+        this.queueNumber = queueNumber;
         this.status = QueueStatus.WAITING;
-        this.checkedInAt = Instant.now();
+        this.checkedInAt = checkedInAt;
     }
 
     public void expire() {

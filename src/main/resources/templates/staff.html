@@ -148,6 +148,7 @@
                         <button type="button" class="sidebar-nav-btn active" data-tab="queue">Today's Queue</button>
                         <button type="button" class="sidebar-nav-btn" data-tab="walkin">Walk-In Registration</button>
                         <button type="button" class="sidebar-nav-btn" data-tab="patients">Patients &amp; Consents</button>
+                        <button type="button" class="sidebar-nav-btn" data-tab="stock">Stock Management</button>
                     </aside>
 
                     <div class="workspace-content">
@@ -193,21 +194,50 @@
                         </div>
 
                         <div id="queue-state" class="state-box" hidden></div>
-                        <div id="queue-table-wrap" class="table-wrap" hidden>
-                            <table class="data-table">
-                                <thead>
-                                    <tr>
-                                        <th>Queue #</th>
-                                        <th>Patient</th>
-                                        <th>Phone</th>
-                                        <th>Source</th>
-                                        <th>Status</th>
-                                        <th>Checked In</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="queue-tbody"></tbody>
-                            </table>
+                        <div id="queue-table-wrap" hidden>
+                            <div class="panel-header" style="margin-top: 0.75rem;">
+                                <h3>Active Queue (Token Order)</h3>
+                                <span id="active-queue-count" class="slot-meta">0</span>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Token #</th>
+                                            <th>Patient</th>
+                                            <th>Phone</th>
+                                            <th>Source</th>
+                                            <th>Appt Time</th>
+                                            <th>Status</th>
+                                            <th>Checked In</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="queue-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div id="reserved-table-wrap" hidden>
+                            <div class="panel-header" style="margin-top: 1.25rem;">
+                                <h3>Appointments / Not Arrived</h3>
+                                <span id="reserved-queue-count" class="slot-meta">0</span>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Appt Time</th>
+                                            <th>Patient</th>
+                                            <th>Phone</th>
+                                            <th>Booking Ref</th>
+                                            <th>Status</th>
+                                            <th>Booked At</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="reserved-tbody"></tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -452,8 +482,9 @@
                         </div>
                     </div>
                 </div>
-                    </div>
-                </div>
+
+                <!-- Tab 4: Stock Management -->
+                <div id="tab-stock" class="tab-panel" hidden></div>
             </section>
         </div>
     </main>
@@ -512,6 +543,7 @@
     <script src="/js/auth.js"></script>
     <script src="/js/portal-ui.js"></script>
     <script src="/js/sse-client.js"></script>
+    <script src="/js/stock-ui.js"></script>
     <script src="/js/staff.js"></script>
 </body>
 

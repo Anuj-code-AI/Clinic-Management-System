@@ -40,6 +40,10 @@ public class PrescriptionItem {
     @Column(name = "dispensed_quantity", nullable = false)
     private Integer dispensedQuantity = 0;
 
+    /** Once staff records or closes dispensing, any remainder is permanently unfulfillable. */
+    @Column(name = "dispensing_closed", nullable = false)
+    private boolean dispensingClosed = false;
+
     @Column(nullable = false, length = 100)
     private String dosage;
 
@@ -83,11 +87,36 @@ public class PrescriptionItem {
         return item;
     }
 
+    /**
+     * Links an initially free-text prescription item to inventory only when staff
+     * explicitly selects the item during dispensing. Prescription authoring itself
+     * remains independent of inventory.
+     */
+    public void linkStockItemForDispensing(StockItem stockItem) {
+        if (this.stockItem == null) {
+            this.stockItem = stockItem;
+        } else if (!this.stockItem.getId().equals(stockItem.getId())) {
+            throw new IllegalStateException("Prescription item is already linked to another stock item");
+        }
+    }
+
     public void recordDispensed(int quantity) {
+        if (dispensingClosed) {
+            throw new IllegalStateException("Dispensing for this prescription item is already closed");
+        }
         if (quantity < 1 || dispensedQuantity + quantity > this.quantity) {
             throw new IllegalArgumentException("Dispensed quantity exceeds remaining prescribed quantity");
         }
         this.dispensedQuantity += quantity;
+        this.dispensingClosed = true;
+    }
+
+    public void closeUndispensed() {
+        this.dispensingClosed = true;
+    }
+
+    public boolean isDispensingClosed() {
+        return dispensingClosed;
     }
 
     public void reverseDispensed(int quantity) {

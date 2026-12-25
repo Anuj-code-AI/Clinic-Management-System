@@ -152,11 +152,14 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     ) {
         Prescription prescription = getPrescriptionForUpdate(prescriptionId);
 
-        StockItem stockItem = request.stockItemId() == null ? null : stockItemRepository.findByIdAndActiveTrue(request.stockItemId())
-                .orElseThrow(() -> new ResourceNotFoundException("Active stock item not found"));
+        // Inventory is optional metadata for later dispensing. A missing, inactive, or
+        // zero-quantity catalogue item must never prevent the doctor from prescribing.
+        StockItem stockItem = request.stockItemId() == null
+                ? null
+                : stockItemRepository.findByIdAndActiveTrue(request.stockItemId()).orElse(null);
 
         PrescriptionItem item = PrescriptionItem.create(
-                stockItem == null ? request.medicineName().trim() : stockItem.getName(),
+                request.medicineName().trim(),
                 request.dosage().trim(),
                 request.frequency().trim(),
                 request.durationDays(),

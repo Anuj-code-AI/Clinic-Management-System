@@ -28,21 +28,12 @@ public class QueueReservationExpiryServiceImpl
     private final TimeProvider timeProvider;
     private final SseAfterCommitPublisher ssePublisher;
 
-    @Value("${app.booking.reservation-grace-period-minutes:10}")
-    private int gracePeriodMinutes;
-
     @Value("${app.booking.reservation-expiry.batch-size:100}")
     private int batchSize;
 
     @Override
     @Transactional
     public int expireMissedReservations() {
-
-        if (gracePeriodMinutes < 0) {
-            throw new IllegalStateException(
-                    "Reservation grace period cannot be negative"
-            );
-        }
 
         if (batchSize < 1) {
             throw new IllegalStateException(
@@ -56,7 +47,6 @@ public class QueueReservationExpiryServiceImpl
                 queueEntryRepository.findExpiredReservationsForUpdate(
                         now,
                         timeProvider.zoneId().getId(),
-                        gracePeriodMinutes,
                         batchSize
                 );
 
@@ -84,7 +74,7 @@ public class QueueReservationExpiryServiceImpl
                     "QUEUE_ENTRY",
                     queueEntry.getId().toString(),
                     null,
-                    "Online appointment reservation expired after grace period."
+                    "Online appointment reservation expired at the end of its appointment date."
             );
 
             ssePublisher.publish(SseEventType.QUEUE_RESERVATION_EXPIRED, queueEntry.getId(), Set.of(Role.DOCTOR, Role.STAFF));

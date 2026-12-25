@@ -26,6 +26,11 @@ public final class StockDtos {
             @Size(max = 255) String reason
     ) {}
 
+    public record ManualDispenseRequest(
+            @Min(1) @Max(1_000_000) int quantity,
+            @NotBlank @Size(max = 255) String reason
+    ) {}
+
     public record ItemResponse(UUID id, String name, String unit, int quantityOnHand,
                                int reorderLevel, LocalDate expiryDate, boolean lowStock, boolean expired) {}
 

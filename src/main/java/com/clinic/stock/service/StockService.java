@@ -86,6 +86,24 @@ public class StockService {
         return toResponse(saved);
     }
 
+    @Transactional
+    public MovementResponse manualDispense(UUID itemId, ManualDispenseRequest req, CustomUserDetails user, String ip) {
+        if (!items.existsById(itemId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "STOCK_ITEM_NOT_FOUND", "Stock item not found");
+        }
+        int delta = -req.quantity();
+        if (items.applyDelta(itemId, delta, Instant.now()) == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "INSUFFICIENT_STOCK", "Not enough stock, or the item is inactive");
+        }
+        int after = items.currentQuantity(itemId);
+        StockMovement saved = movements.save(StockMovement.of(itemId, StockMovement.Type.DISPENSE,
+                delta, after, "MANUAL DISPENSE: " + req.reason().trim(), user.getId()));
+        audit.recordBusinessEvent(user.getId(), user.getUsername(), "STOCK_MANUAL_DISPENSED",
+                "STOCK_ITEM", itemId.toString(), ip, "Manual dispense " + req.quantity() + "; stock after " + after);
+        ssePublisher.publish(SseEventType.STOCK_UPDATED, itemId, Set.of(Role.DOCTOR, Role.STAFF));
+        return toResponse(saved);
+    }
+
     @Transactional(readOnly = true)
     public List<MovementResponse> history(UUID itemId) {
         return movements.findTop100ByItemIdOrderByCreatedAtDesc(itemId).stream().map(this::toResponse).toList();

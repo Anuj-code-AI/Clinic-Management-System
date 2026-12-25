@@ -86,7 +86,6 @@ app:
     timezone: Asia/Kolkata
     advance-booking-days: 30
     slot-duration-minutes: 20
-    reservation-grace-period-minutes: 10
     reservation-expiry:
       fixed-delay-ms: 30000
       batch-size: 100

@@ -29,6 +29,13 @@ public class PrescriptionDispensingController {
     public ResponseEntity<ApiResponse<List<DispensingRecordResponse>>> history(@PathVariable UUID prescriptionId, @PathVariable UUID itemId) {
         return ResponseEntity.ok(ApiResponse.success("Dispensing history retrieved", service.history(prescriptionId, itemId)));
     }
+    @PostMapping("/{prescriptionId}/items/{itemId}/close-undispensed")
+    public ResponseEntity<ApiResponse<com.clinic.prescription.dto.response.PrescriptionItemResponse>> closeUndispensed(
+            @PathVariable UUID prescriptionId, @PathVariable UUID itemId,
+            @AuthenticationPrincipal CustomUserDetails actor, HttpServletRequest http) {
+        return ResponseEntity.ok(ApiResponse.success("Remaining prescription quantity permanently closed",
+                service.closeUndispensed(prescriptionId, itemId, actor, http)));
+    }
     @PostMapping("/{prescriptionId}/items/{itemId}/dispense")
     public ResponseEntity<ApiResponse<DispensingResponse>> dispense(@PathVariable UUID prescriptionId, @PathVariable UUID itemId, @Valid @RequestBody DispensePrescriptionItemRequest request, @AuthenticationPrincipal CustomUserDetails actor, HttpServletRequest http) {
         return ResponseEntity.ok(ApiResponse.success("Prescription quantity dispensed", service.dispense(prescriptionId, itemId, request, actor, http)));

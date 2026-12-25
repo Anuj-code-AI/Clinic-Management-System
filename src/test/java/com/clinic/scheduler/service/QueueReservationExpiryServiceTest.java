@@ -37,9 +37,8 @@ class QueueReservationExpiryServiceTest {
     private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Kolkata");
 
     @Test
-    void doesNotExpireBeforeAppointmentPlusGracePeriod() {
-        // Appointment 14:20 IST + 10 min grace = 14:30 IST (09:00:00Z)
-        // Current time: 14:29:59 IST (08:59:59Z) -> not expired
+    void doesNotExpireDuringAppointmentDate() {
+        // Same clinic date: late arrivals may still check in and receive the next token.
         Instant beforeCutoff = Instant.parse("2026-12-17T08:59:59Z");
         TimeProvider timeProvider = new TimeProvider(Clock.fixed(beforeCutoff, CLINIC_ZONE));
 
@@ -54,27 +53,26 @@ class QueueReservationExpiryServiceTest {
                         mock(SseAfterCommitPublisher.class)
                 );
 
-        ReflectionTestUtils.setField(service, "gracePeriodMinutes", 10);
         ReflectionTestUtils.setField(service, "batchSize", 100);
 
         OffsetDateTime expectedNow = OffsetDateTime.ofInstant(beforeCutoff, ZoneOffset.UTC);
         when(queueEntryRepository.findExpiredReservationsForUpdate(
-                eq(expectedNow), eq("Asia/Kolkata"), eq(10), eq(100)
+                eq(expectedNow), eq("Asia/Kolkata"), eq(100)
         )).thenReturn(List.of());
 
         int processed = service.expireMissedReservations();
 
         assertEquals(0, processed);
         verify(queueEntryRepository).findExpiredReservationsForUpdate(
-                expectedNow, "Asia/Kolkata", 10, 100
+                expectedNow, "Asia/Kolkata", 100
         );
         verifyNoInteractions(auditLogService);
     }
 
     @Test
-    void expiresReservationWhenGracePeriodHasElapsed() {
-        // Appointment 14:20 IST + 10 min grace = 14:30 IST (09:00:00Z)
-        Instant atCutoff = Instant.parse("2026-12-17T09:00:00Z");
+    void expiresReservationAfterAppointmentDateEnds() {
+        // 00:00 IST on the following date: previous day's reservation expires.
+        Instant atCutoff = Instant.parse("2026-12-17T18:30:00Z");
         TimeProvider timeProvider = new TimeProvider(Clock.fixed(atCutoff, CLINIC_ZONE));
 
         QueueEntryRepository queueEntryRepository = mock(QueueEntryRepository.class);
@@ -87,7 +85,6 @@ class QueueReservationExpiryServiceTest {
                         timeProvider,
                         mock(SseAfterCommitPublisher.class)
                 );
-        ReflectionTestUtils.setField(service, "gracePeriodMinutes", 10);
         ReflectionTestUtils.setField(service, "batchSize", 100);
 
         Patient patient = Patient.create("Asha Rao", "+919876543210", null, null, null, null);
@@ -102,14 +99,13 @@ class QueueReservationExpiryServiceTest {
         QueueEntry queueEntry = QueueEntry.createOnlineReservation(
                 patient,
                 appointment,
-                LocalDate.of(2026, 12, 17),
-                1
+                LocalDate.of(2026, 12, 17)
         );
         ReflectionTestUtils.setField(queueEntry, "id", UUID.randomUUID());
 
         OffsetDateTime expectedNow = OffsetDateTime.ofInstant(atCutoff, ZoneOffset.UTC);
         when(queueEntryRepository.findExpiredReservationsForUpdate(
-                eq(expectedNow), eq("Asia/Kolkata"), eq(10), eq(100)
+                eq(expectedNow), eq("Asia/Kolkata"), eq(100)
         )).thenReturn(List.of(queueEntry));
 
         int processed = service.expireMissedReservations();
@@ -143,13 +139,11 @@ class QueueReservationExpiryServiceTest {
                         timeProvider,
                         mock(SseAfterCommitPublisher.class)
                 );
-        ReflectionTestUtils.setField(service, "gracePeriodMinutes", 10);
         ReflectionTestUtils.setField(service, "batchSize", 50);
 
         when(queueEntryRepository.findExpiredReservationsForUpdate(
                 eq(OffsetDateTime.ofInstant(fixed, ZoneOffset.UTC)),
                 eq("Asia/Kolkata"),
-                anyInt(),
                 anyInt()
         )).thenReturn(List.of());
 
@@ -158,7 +152,6 @@ class QueueReservationExpiryServiceTest {
         verify(queueEntryRepository).findExpiredReservationsForUpdate(
                 OffsetDateTime.ofInstant(fixed, ZoneOffset.UTC),
                 "Asia/Kolkata",
-                10,
                 50
         );
     }

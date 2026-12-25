@@ -38,7 +38,7 @@ public class StockController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN','DOCTOR','STAFF')")
     public ResponseEntity<ApiResponse<ItemResponse>> create(
             @Valid @RequestBody CreateItemRequest request,
             @AuthenticationPrincipal CustomUserDetails user,
@@ -48,7 +48,7 @@ public class StockController {
     }
 
     @PostMapping("/{id}/movements")
-    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN','DOCTOR','STAFF')")
     public ResponseEntity<ApiResponse<MovementResponse>> move(
             @PathVariable UUID id,
             @Valid @RequestBody MovementRequest request,
@@ -58,8 +58,17 @@ public class StockController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Stock updated", m));
     }
 
-    @GetMapping("/{id}/movements")
+    @PostMapping("/{id}/manual-dispense")
     @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    public ResponseEntity<ApiResponse<MovementResponse>> manualDispense(
+            @PathVariable UUID id, @Valid @RequestBody ManualDispenseRequest request,
+            @AuthenticationPrincipal CustomUserDetails user, HttpServletRequest http) {
+        MovementResponse movement = stock.manualDispense(id, request, user, ipResolver.resolveClientIp(http));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Manual stock dispense recorded", movement));
+    }
+
+    @GetMapping("/{id}/movements")
+    @PreAuthorize("hasAnyRole('ADMIN','DOCTOR','STAFF')")
     public ResponseEntity<ApiResponse<List<MovementResponse>>> history(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.success("Stock history retrieved", stock.history(id)));
     }

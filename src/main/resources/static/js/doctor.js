@@ -35,7 +35,10 @@
     queue: document.getElementById("tab-queue"),
     patients: document.getElementById("tab-patients"),
     availability: document.getElementById("tab-availability"),
+    stock: document.getElementById("tab-stock"),
   };
+
+  let stockController = null;
 
   // Queue Strip & Spotlight
   const queueDateInput = document.getElementById("queue-date");
@@ -47,6 +50,9 @@
   const queueState = document.getElementById("queue-state");
   const queueStripWrap = document.getElementById("queue-strip-wrap");
   const queueStrip = document.getElementById("queue-strip");
+  const reservedStripWrap = document.getElementById("reserved-strip-wrap");
+  const reservedStrip = document.getElementById("reserved-strip");
+  const reservedStripCount = document.getElementById("reserved-strip-count");
 
   const spotlightEmpty = document.getElementById("spotlight-empty");
   const spotlightCard = document.getElementById("spotlight-card");
@@ -251,6 +257,7 @@
     if (tabName === "queue") loadQueue();
     if (tabName === "patients") loadPatients();
     if (tabName === "availability") loadAvailability();
+    if (tabName === "stock" && stockController) stockController.refresh();
   }
 
   navBtns.forEach((btn) => {
@@ -281,6 +288,7 @@
             loadQueue({ silent: true });
             loadStockCatalogue();
             if (activeTab === "patients") loadPatients();
+            if (stockController) stockController.handleSseStockUpdated();
             return;
           }
           if (
@@ -304,6 +312,7 @@
           }
           if (type === "STOCK_UPDATED") {
             loadStockCatalogue();
+            if (stockController) stockController.handleSseStockUpdated();
             return;
           }
           if (
@@ -339,6 +348,13 @@
     const today = api.getTodayIST();
     doctorTodayLabel.textContent = api.formatDateOnly(today);
     queueDateInput.value = today;
+    if (!stockController && window.ClinicStockUi && tabPanels.stock) {
+      stockController = window.ClinicStockUi.mount(tabPanels.stock, {
+        allowManualDispense: false,
+        notify,
+        onStockChanged: () => loadStockCatalogue(),
+      });
+    }
     loadStockCatalogue();
     loadQueue();
     startSse();
@@ -415,7 +431,16 @@
 
     try {
       const pageData = await api.get(`/api/v1/queue?${params.toString()}`);
-      const items = Array.isArray(pageData?.content) ? pageData.content : [];
+      const rawItems = Array.isArray(pageData?.content) ? pageData.content : [];
+      const reservedItems = rawItems.filter((e) => e.status === "RESERVED");
+      const activeItems = rawItems
+        .filter((e) => e.status !== "RESERVED")
+        .sort((a, b) => {
+          const na = a.queueNumber != null ? Number(a.queueNumber) : Number.MAX_SAFE_INTEGER;
+          const nb = b.queueNumber != null ? Number(b.queueNumber) : Number.MAX_SAFE_INTEGER;
+          return na - nb;
+        });
+      const items = [...activeItems, ...reservedItems];
       queueItems = items;
       queueLastUpdated.textContent = `Updated ${api.formatDateTimeIST(new Date().toISOString())}`;
 
@@ -432,14 +457,15 @@
           queueState.hidden = false;
         }
         queueStripWrap.hidden = true;
+        if (reservedStripWrap) reservedStripWrap.hidden = true;
         renderSpotlight(null);
         return;
       }
 
-      // Preserve current selection if still in list; otherwise pick active consultation or first item
+      // Preserve current selection if still in list; otherwise pick active consultation or first active item
       let selected = activeQueueEntry ? items.find((e) => e.id === activeQueueEntry.id) : null;
       if (!selected && !activeQueueEntry) {
-        selected = items.find((e) => e.status === "IN_CONSULTATION") || items.find((e) => e.status === "WAITING") || items[0];
+        selected = activeItems.find((e) => e.status === "IN_CONSULTATION") || activeItems.find((e) => e.status === "WAITING") || activeItems[0] || reservedItems[0];
         if (selected) {
           await selectQueueEntry(selected, { loadDetails: true });
         }
@@ -450,7 +476,8 @@
 
       renderQueueStrip(items);
       queueState.hidden = true;
-      queueStripWrap.hidden = false;
+      queueStripWrap.hidden = activeItems.length === 0;
+      if (reservedStripWrap) reservedStripWrap.hidden = reservedItems.length === 0;
     } catch (err) {
       if (ui) {
         ui.renderError(queueState, err?.message || "Failed to load queue.");
@@ -462,32 +489,45 @@
     }
   }
 
+  function renderQueueChip(entry) {
+    const isSelected = activeQueueEntry && activeQueueEntry.id === entry.id;
+    const isReserved = entry.status === "RESERVED";
+    const isActiveConsult = entry.status === "IN_CONSULTATION";
+    const tokenLabel = entry.queueNumber != null ? `#${api.escapeHtml(entry.queueNumber)}` : "Not Arrived";
+    const apptTime = entry.appointmentStartTime ? `Appt ${String(entry.appointmentStartTime).slice(0, 5)}` : "";
+    const metaRight = entry.checkedInAt
+      ? api.formatDateTimeIST(entry.checkedInAt)
+      : (apptTime || "Not checked in");
+    return `
+      <button
+        type="button"
+        role="option"
+        aria-selected="${isSelected ? "true" : "false"}"
+        class="queue-chip-card ${isSelected ? "is-selected" : ""} ${isReserved ? "is-reserved" : ""} ${isActiveConsult ? "is-active-consult" : ""}"
+        data-queue-select="${api.escapeHtml(entry.id)}"
+      >
+        <div class="queue-chip-top">
+          <span class="queue-chip-token">${tokenLabel}</span>
+          ${isActiveConsult ? `<span class="active-dot">Active</span>` : `<span class="status-pill ${statusPillClass(entry.status)}">${api.escapeHtml(entry.status)}</span>`}
+        </div>
+        <div class="queue-chip-name">${api.escapeHtml(entry.patientName)}</div>
+        <div class="queue-chip-meta">
+          <span>${api.escapeHtml(entry.source === "ONLINE_APPOINTMENT" ? "Online" : "Walk-In")}</span>
+          <span>${api.escapeHtml(metaRight)}</span>
+        </div>
+      </button>`;
+  }
+
   function renderQueueStrip(items) {
-    queueStrip.innerHTML = items
-      .map((entry) => {
-        const isSelected = activeQueueEntry && activeQueueEntry.id === entry.id;
-        const isReserved = entry.status === "RESERVED";
-        const isActiveConsult = entry.status === "IN_CONSULTATION";
-        return `
-          <button
-            type="button"
-            role="option"
-            aria-selected="${isSelected ? "true" : "false"}"
-            class="queue-chip-card ${isSelected ? "is-selected" : ""} ${isReserved ? "is-reserved" : ""} ${isActiveConsult ? "is-active-consult" : ""}"
-            data-queue-select="${api.escapeHtml(entry.id)}"
-          >
-            <div class="queue-chip-top">
-              <span class="queue-chip-token">#${api.escapeHtml(entry.queueNumber)}</span>
-              ${isActiveConsult ? `<span class="active-dot">Active</span>` : `<span class="status-pill ${statusPillClass(entry.status)}">${api.escapeHtml(entry.status)}</span>`}
-            </div>
-            <div class="queue-chip-name">${api.escapeHtml(entry.patientName)}</div>
-            <div class="queue-chip-meta">
-              <span>${api.escapeHtml(entry.source === "ONLINE_APPOINTMENT" ? "Online" : "Walk-In")}</span>
-              <span>${api.escapeHtml(entry.checkedInAt ? api.formatDateTimeIST(entry.checkedInAt) : "Not checked in")}</span>
-            </div>
-          </button>`;
-      })
-      .join("");
+    const activeItems = items.filter((e) => e.status !== "RESERVED");
+    const reservedItems = items.filter((e) => e.status === "RESERVED");
+    queueStrip.innerHTML = activeItems.map(renderQueueChip).join("");
+    if (reservedStrip) {
+      reservedStrip.innerHTML = reservedItems.map(renderQueueChip).join("");
+    }
+    if (reservedStripCount) {
+      reservedStripCount.textContent = String(reservedItems.length);
+    }
   }
 
   function renderSpotlight(entry) {
@@ -499,7 +539,7 @@
     spotlightEmpty.hidden = true;
     spotlightCard.hidden = false;
 
-    spotlightToken.textContent = `#${entry.queueNumber ?? "—"}`;
+    spotlightToken.textContent = entry.queueNumber != null ? `#${entry.queueNumber}` : "No Token";
     spotlightName.textContent = entry.patientName || "—";
     spotlightStatus.textContent = entry.status || "—";
     spotlightStatus.className = `status-pill ${statusPillClass(entry.status)}`;
@@ -507,10 +547,14 @@
     const arrivalText = entry.checkedInAt
       ? `Checked in ${api.formatDateTimeIST(entry.checkedInAt)}`
       : `Reserved ${api.formatDateTimeIST(entry.createdAt)}`;
+    const apptPart = entry.appointmentStartTime
+      ? `<span>·</span><span>Appt ${api.escapeHtml(String(entry.appointmentStartTime).slice(0, 5))}</span>`
+      : "";
     spotlightMeta.innerHTML = `
       <span class="mono">${api.escapeHtml(entry.patientPhone || "—")}</span>
       <span>·</span>
       <span>${api.escapeHtml(entry.source === "ONLINE_APPOINTMENT" ? "Online Appointment" : "Walk-In")}</span>
+      ${apptPart}
       <span>·</span>
       <span>${api.escapeHtml(arrivalText)}</span>
     `;
@@ -554,14 +598,19 @@
     }
   }
 
-  queueStrip.addEventListener("click", async (event) => {
+  async function handleQueueStripClick(event) {
     const card = event.target.closest("button[data-queue-select]");
     if (!card) return;
     const entry = queueItems.find((e) => e.id === card.dataset.queueSelect);
     if (entry) {
       await selectQueueEntry(entry, { loadDetails: true });
     }
-  });
+  }
+
+  queueStrip.addEventListener("click", handleQueueStripClick);
+  if (reservedStrip) {
+    reservedStrip.addEventListener("click", handleQueueStripClick);
+  }
 
   queueStrip.addEventListener("keydown", async (event) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
@@ -619,7 +668,12 @@
     actionBtn.disabled = true;
     try {
       const updated = await api.patch(`/api/v1/queue/${encodeURIComponent(id)}/${action}`);
-      notify(`Queue action '${action}' completed.`, "success");
+      if (action === "check-in") {
+        const tokenText = updated?.queueNumber != null ? ` Token #${updated.queueNumber} assigned.` : "";
+        notify(`Patient checked in.${tokenText}`, "success");
+      } else {
+        notify(`Queue action '${action}' completed.`, "success");
+      }
       await loadQueue();
       const refreshed = queueItems.find((e) => e.id === id) || updated;
       if (refreshed) {
