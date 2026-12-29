@@ -2,8 +2,6 @@ spring:
   data:
     redis:
       url: ${REDIS_URL}
-      ssl:
-        enabled: true
       timeout: 10s
       connect-timeout: 30s
   datasource:
