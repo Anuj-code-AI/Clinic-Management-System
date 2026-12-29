@@ -102,6 +102,7 @@ public class SecurityConfig {
                             "/",
                             "/index",
                             "/landing-page",
+                            "/templates/**",
                             "/favicon.ico",
                             "/css/**",
                             "/js/**",
