@@ -96,22 +96,22 @@ public class SecurityConfig {
                             "/api/v1/webhooks/twilio/**"
                     ).permitAll();
 
+                    // Public landing page
                     auth.requestMatchers(
                             HttpMethod.GET,
                             "/",
                             "/index",
                             "/landing-page",
-                            "/doctor",
-                            "/staff",
-                            "/admin",
                             "/favicon.ico",
                             "/css/**",
                             "/js/**",
                             "/landing-ui/**"
                     ).permitAll();
+
                     auth.requestMatchers("/api/**").authenticated();
 
-                    auth.anyRequest().permitAll();
+                    // Everything not explicitly permitted is denied
+                    auth.anyRequest().denyAll();
                 })
 
                 .exceptionHandling(ex -> ex
