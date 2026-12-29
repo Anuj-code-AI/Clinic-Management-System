@@ -1,11 +1,11 @@
 spring:
   data:
     redis:
-      host: ${REDIS_HOST:redis}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:}
-      timeout: 2s
-      connect-timeout: 2s
+      url: ${REDIS_URL}
+      ssl:
+        enabled: true
+      timeout: 5s
+      connect-timeout: 10s
   application:
     name: clinic-management-backend
   profiles:
