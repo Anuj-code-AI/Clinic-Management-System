@@ -3,7 +3,7 @@ WORKDIR /workspace
 COPY pom.xml .
 RUN mvn -B dependency:go-offline
 COPY src ./src
-RUN mvn -B clean package -DskipTests
+RUN mvn -B clean package -Dmaven.test.skip=true
 FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 RUN useradd --system --uid 10001 clinic
