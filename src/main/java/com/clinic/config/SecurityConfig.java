@@ -110,14 +110,12 @@ public class SecurityConfig {
                     ).permitAll();
 
                     auth.requestMatchers("/api/**").authenticated();
-                    auth.requestMatchers("/admin", "/admin/**")
-                            .hasRole("ADMIN");
-
-                    auth.requestMatchers("/doctor", "/doctor/**")
-                            .hasRole("DOCTOR");
-
-                    auth.requestMatchers("/staff", "/staff/**")
-                            .hasRole("STAFF");
+                    auth.requestMatchers(
+                            HttpMethod.GET,
+                            "/admin",
+                            "/doctor",
+                            "/staff"
+                    ).permitAll();
                     // Everything not explicitly permitted is denied
                     auth.anyRequest().denyAll();
                 })
