@@ -73,9 +73,25 @@ public class ClientIpResolver {
         }
 
         InetAddress remoteAddress = parseIpLiteral(rawRemoteAddr);
-        String fallbackIp = remoteAddress != null ? remoteAddress.getHostAddress() : rawRemoteAddr.trim();
+        String fallbackIp = remoteAddress != null
+                ? remoteAddress.getHostAddress()
+                : rawRemoteAddr.trim();
 
-        if (!trustForwardedHeaders || remoteAddress == null || !isTrustedProxy(remoteAddress)) {
+        if (!trustForwardedHeaders) {
+            return fallbackIp;
+        }
+
+        // Temporary Cloudflare header trust for this testing deployment.
+        String cfConnectingIp = request.getHeader("CF-Connecting-IP");
+
+        InetAddress cloudflareClientIp = parseIpLiteral(cfConnectingIp);
+
+        if (cloudflareClientIp != null) {
+            return cloudflareClientIp.getHostAddress();
+        }
+
+        // Fall back to the existing trusted-proxy X-Forwarded-For logic.
+        if (remoteAddress == null || !isTrustedProxy(remoteAddress)) {
             return fallbackIp;
         }
 
