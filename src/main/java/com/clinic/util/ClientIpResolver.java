@@ -1,6 +1,7 @@
 package com.clinic.util;
 
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,8 @@ import java.util.regex.Pattern;
  * Forwarded chains are evaluated right-to-left, skipping trusted proxy hops and
  * failing closed to {@code request.getRemoteAddr()} if any encountered hop is malformed.
  */
+
+@Slf4j
 @Component
 public class ClientIpResolver {
 
@@ -61,6 +64,10 @@ public class ClientIpResolver {
         }
 
         String rawRemoteAddr = request.getRemoteAddr();
+        log.info("Remote address: {}", request.getRemoteAddr());
+        log.info("X-Forwarded-For: {}", request.getHeader("X-Forwarded-For"));
+        log.info("CF-Connecting-IP: {}", request.getHeader("CF-Connecting-IP"));
+        log.info("Forwarded: {}", request.getHeader("Forwarded"));
         if (rawRemoteAddr == null || rawRemoteAddr.isBlank()) {
             return null;
         }
